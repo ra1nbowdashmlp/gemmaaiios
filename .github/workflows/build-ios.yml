@@ -21,7 +21,7 @@ jobs:
       - name: Install Capacitor
         run: |
           npm init -y
-          npm install @capacitor/core @capacitor/ios
+          npm install @capacitor/core @capacitor/cli @capacitor/ios
 
       - name: Init Capacitor project (if not already present)
         run: |
