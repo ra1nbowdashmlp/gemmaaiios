@@ -43,10 +43,16 @@ jobs:
           fi
           npx cap copy ios
 
+      - name: Fix minimum iOS deployment target in Podfile
+        run: |
+          cd ios/App
+          sed -i '' "s/platform :ios, '.*'/platform :ios, '13.0'/" Podfile
+          cat Podfile | grep "platform :ios"
+
       - name: Install CocoaPods dependencies
         run: |
           cd ios/App
-          pod install
+          pod install --repo-update
 
       - name: Build for iOS Simulator (no signing required)
         run: |
@@ -56,7 +62,8 @@ jobs:
             -configuration Release \
             -sdk iphonesimulator \
             -derivedDataPath build \
-            CODE_SIGNING_ALLOWED=NO
+            CODE_SIGNING_ALLOWED=NO \
+            IPHONEOS_DEPLOYMENT_TARGET=13.0
 
       - name: Zip simulator build
         run: |
