@@ -23,10 +23,17 @@ jobs:
           npm init -y
           npm install @capacitor/core @capacitor/cli @capacitor/ios
 
+      - name: Prepare web assets folder
+        run: |
+          mkdir -p www
+          cp index.html www/
+          cp manifest.json www/ || true
+          cp -r icons www/ || true
+
       - name: Init Capacitor project (if not already present)
         run: |
           if [ ! -f capacitor.config.json ] && [ ! -f capacitor.config.ts ]; then
-            npx cap init Gemma com.yourname.gemma --web-dir=.
+            npx cap init Gemma com.yourname.gemma --web-dir=www
           fi
 
       - name: Add iOS platform (if not already present)
