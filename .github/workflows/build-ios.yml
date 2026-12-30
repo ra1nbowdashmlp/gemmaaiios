@@ -56,8 +56,6 @@ jobs:
               $_ += "      config.build_settings[\x27IPHONEOS_DEPLOYMENT_TARGET\x27] = \x2714.0\x27\n"
             end
           ' Podfile
-          echo "----- Итоговый Podfile -----"
-          cat Podfile
 
       - name: Install CocoaPods dependencies
         run: |
@@ -65,24 +63,32 @@ jobs:
           pod repo update
           pod install
 
-      - name: Build for iOS Simulator (no signing required)
+      # ---------------------------------------------------------------
+      # Сборка под реальное устройство (iphoneos), БЕЗ подписи.
+      # TrollStore подпишет приложение сам через свой эксплойт при установке.
+      # ---------------------------------------------------------------
+      - name: Build unsigned app for real device (iphoneos)
         run: |
           cd ios/App
           xcodebuild -workspace App.xcworkspace \
             -scheme App \
             -configuration Release \
-            -sdk iphonesimulator \
+            -sdk iphoneos \
             -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
             IPHONEOS_DEPLOYMENT_TARGET=14.0
 
-      - name: Zip simulator build
+      - name: Package as .ipa (Payload structure)
         run: |
-          cd ios/App/build/Build/Products/Release-iphonesimulator
-          zip -r ../../../../../../Gemma-simulator.zip App.app
+          cd ios/App/build/Build/Products/Release-iphoneos
+          mkdir -p Payload
+          cp -r App.app Payload/
+          zip -r Gemma.ipa Payload
 
-      - name: Upload simulator build artifact
+      - name: Upload .ipa artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Gemma-simulator-build
-          path: Gemma-simulator.zip
+          name: Gemma-ipa
+          path: ios/App/build/Build/Products/Release-iphoneos/Gemma.ipa
