@@ -19,7 +19,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Check repo and tools
+      - name: Check files
         run: |
           set -euo pipefail
           test -f index.html
@@ -59,7 +59,7 @@ jobs:
           EOF
           npm install --no-audit --no-fund
 
-      - name: Write capacitor.config.json
+      - name: Capacitor config
         run: |
           set -euo pipefail
           cat > capacitor.config.json <<'EOF'
@@ -90,12 +90,8 @@ jobs:
           mkdir -p "$ICON_DIR"
           SRC=""
           for f in icons/icon-512.png icons/icon-192.png icons/icon-180.png www/icons/icon-512.png; do
-            if [ -f "$f" ]; then
-              SRC="$f"
-              break
-            fi
+            if [ -f "$f" ]; then SRC="$f"; break; fi
           done
-
           if [ -n "$SRC" ]; then
             sips -z 1024 1024 "$SRC" --out "$ICON_DIR/Icon-App-1024x1024@1x.png" >/dev/null
             sips -z 120 120 "$SRC" --out "$ICON_DIR/Icon-App-60x60@2x.png" >/dev/null
@@ -116,22 +112,19 @@ jobs:
           EOF
           fi
 
-      - name: Patch App project deployment target to iOS 14.0
+      - name: Patch project & Podfile for iOS 14.0
         run: |
           set -euo pipefail
           ruby -e '
             pbxproj = "ios/App/App.xcodeproj/project.pbxproj"
-            content = File.read(pbxproj)
-            content.gsub!(/IPHONEOS_DEPLOYMENT_TARGET = [0-9.]+;/, "IPHONEOS_DEPLOYMENT_TARGET = 14.0;")
-            File.write(pbxproj, content)
+            s = File.read(pbxproj)
+            s.gsub!(/IPHONEOS_DEPLOYMENT_TARGET = [0-9.]+;/, "IPHONEOS_DEPLOYMENT_TARGET = 14.0;")
+            s.gsub!(/CODE_SIGN_STYLE = Automatic;/, "CODE_SIGN_STYLE = Manual;")
+            File.write(pbxproj, s)
           '
 
-      - name: Write Podfile for iOS 14.0
-        run: |
-          set -euo pipefail
           cat > ios/App/Podfile <<'EOF'
           platform :ios, '14.0'
-          use_frameworks! :linkage => :static
 
           target 'App' do
             pod 'Capacitor', :path => '../../node_modules/@capacitor/ios'
@@ -156,35 +149,33 @@ jobs:
           mkdir -p "$RUNNER_TEMP/logs"
           pod install --project-directory=ios/App --no-repo-update 2>&1 | tee "$RUNNER_TEMP/logs/pod.log"
 
-      - name: Archive IPA
+      - name: Build unsigned IPA for TrollStore
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/logs" "$RUNNER_TEMP/ipa/Payload"
 
           set +e
-          xcodebuild archive \
+          xcodebuild build \
             -workspace ios/App/App.xcworkspace \
             -scheme App \
             -configuration Release \
             -sdk iphoneos \
             -destination 'generic/platform=iOS' \
-            -archivePath "$RUNNER_TEMP/Gemma.xcarchive" \
             -derivedDataPath "$RUNNER_TEMP/dd" \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
             ENABLE_USER_SCRIPT_SANDBOXING=NO \
             IPHONEOS_DEPLOYMENT_TARGET=14.0 \
-            SKIP_INSTALL=NO \
             > "$RUNNER_TEMP/logs/xcodebuild.log" 2>&1
           RC=$?
           set -e
 
-          tail -n 120 "$RUNNER_TEMP/logs/xcodebuild.log" || true
+          tail -n 100 "$RUNNER_TEMP/logs/xcodebuild.log" || true
           test "$RC" -eq 0
 
-          APP_PATH="$RUNNER_TEMP/Gemma.xcarchive/Products/Applications/App.app"
-          test -d "$APP_PATH"
+          APP_PATH="$(find "$RUNNER_TEMP/dd/Build/Products/Release-iphoneos" -maxdepth 1 -name "*.app" | head -n 1)"
+          test -n "$APP_PATH"
           cp -R "$APP_PATH" "$RUNNER_TEMP/ipa/Payload/"
           (cd "$RUNNER_TEMP/ipa" && zip -qry "$GITHUB_WORKSPACE/Gemma.ipa" Payload)
 
