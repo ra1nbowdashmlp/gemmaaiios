@@ -45,16 +45,22 @@ header{
   display:flex; align-items:center; justify-content:space-between;
   padding:13px 16px; padding-top:calc(13px + env(safe-area-inset-top,0px));
   margin-top:calc(-1 * env(safe-area-inset-top,0px));
-  background:var(--bg); border-bottom:1px solid var(--border);
+  background:rgba(11,13,16,.88); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
+  border-bottom:1px solid var(--border);
   flex-shrink:0; position:relative; z-index:5;
+}
+@media (prefers-color-scheme: light){
+  :root:not([data-theme="dark"]) header{ background:rgba(247,248,250,.88); }
 }
 .brand{display:flex; align-items:center; gap:10px;}
 .brand .mark{
-  width:28px; height:28px; border-radius:9px; flex-shrink:0;
+  width:30px; height:30px; border-radius:9px; flex-shrink:0; overflow:hidden;
   background:conic-gradient(from 210deg, var(--accent), var(--accent2), var(--accent), var(--accent2));
   background-size:200% 200%;
   animation:markshift 6s linear infinite;
+  display:flex; align-items:center; justify-content:center;
 }
+.brand .mark img{width:100%; height:100%; object-fit:cover; display:block;}
 @keyframes markshift{ 0%{ background-position:0% 50%; } 100%{ background-position:200% 50%; } }
 .brand-text{display:flex; flex-direction:column; line-height:1.15;}
 .brand-text span{font-size:16.5px; font-weight:650; letter-spacing:-0.01em;}
@@ -63,41 +69,60 @@ header{
   background:none; border:none; padding:0; cursor:pointer; margin-top:1px;
 }
 .model-pill svg{width:10px; height:10px;}
-.header-actions{display:flex; align-items:center; gap:10px;}
+.header-actions{display:flex; align-items:center; gap:8px;}
 .icon-btn{
-  width:34px; height:34px; border-radius:50%; border:none; background:var(--surface2);
+  width:34px; height:34px; border-radius:50%; border:1px solid var(--border); background:var(--surface2);
   color:var(--text); display:flex; align-items:center; justify-content:center; cursor:pointer;
-  transition:transform .15s ease;
+  transition:transform .15s ease, border-color .2s ease;
 }
-.icon-btn:active{ transform:scale(.88) rotate(-6deg); }
-.avatar{width:30px; height:30px; border-radius:50%; object-fit:cover; border:1px solid var(--border); cursor:pointer;}
+.icon-btn:active{ transform:scale(.88); }
+.avatar{
+  width:34px; height:34px; border-radius:50%; object-fit:cover;
+  border:1px solid var(--border); cursor:pointer; background:var(--surface2);
+}
 
 /* ===================== CHAT ===================== */
 #chat{flex:1; overflow-y:auto; padding:16px; display:flex; flex-direction:column; gap:14px; -webkit-overflow-scrolling:touch;}
-.msg{max-width:86%; padding:12px 15px; border-radius:17px; line-height:1.5; font-size:15.5px; word-wrap:break-word;
-  animation:msgIn .32s cubic-bezier(.2,.9,.3,1.1) both;}
+.msg{
+  max-width:86%; padding:12px 15px; border-radius:18px; line-height:1.5; font-size:15.5px;
+  word-wrap:break-word; overflow-wrap:anywhere;
+  animation:msgIn .28s cubic-bezier(.2,.9,.3,1.1) both;
+}
 .msg p{margin:0 0 8px;} .msg p:last-child{margin-bottom:0;}
 .msg code{background:rgba(127,127,127,.18); padding:2px 5px; border-radius:5px; font-size:.9em; font-family:ui-monospace,Menlo,monospace;}
 .msg pre{background:rgba(127,127,127,.12); padding:10px 12px; border-radius:10px; overflow-x:auto; margin:8px 0;}
 .msg pre code{background:none; padding:0;}
 .msg strong{font-weight:650;}
 .msg ul, .msg ol{margin:6px 0; padding-left:20px;}
-.msg.user{align-self:flex-end; background:var(--bubble-user); border-bottom-right-radius:5px;}
-.msg.ai{align-self:flex-start; background:var(--bubble-ai); border:1px solid var(--border); border-bottom-left-radius:5px;}
-@keyframes msgIn{ from{ opacity:0; transform:translateY(10px) scale(.98); } to{ opacity:1; transform:translateY(0) scale(1); } }
+.msg.user{align-self:flex-end; background:var(--bubble-user); border-bottom-right-radius:6px;}
+.msg.ai{align-self:flex-start; background:var(--bubble-ai); border:1px solid var(--border); border-bottom-left-radius:6px;}
+@keyframes msgIn{ from{ opacity:0; transform:translateY(8px) scale(.98); } to{ opacity:1; transform:translateY(0) scale(1); } }
 .msg img.attach{max-width:100%; border-radius:10px; display:block; margin-bottom:8px;}
 .msg.ai.typing{display:flex; gap:5px; align-items:center; padding:15px;}
 .dot{width:6px; height:6px; border-radius:50%; background:var(--accent); animation:bounce 1.2s infinite ease-in-out;}
 .dot:nth-child(2){animation-delay:.15s; background:var(--accent2);} .dot:nth-child(3){animation-delay:.3s;}
 @keyframes bounce{0%,60%,100%{transform:translateY(0) scale(1); opacity:.5;} 30%{transform:translateY(-5px) scale(1.15); opacity:1;}}
-.msg.error{background:rgba(255,107,107,.1); border:1px solid rgba(255,107,107,.3); color:var(--text);}
+
+.msg.error{
+  align-self:flex-start; background:rgba(255,107,107,.1);
+  border:1px solid rgba(255,107,107,.28); color:var(--text);
+  font-size:14px; line-height:1.45;
+}
+.error-title{font-weight:600; color:var(--danger); margin-bottom:4px; display:flex; align-items:center; gap:6px;}
+.error-detail{color:var(--text-dim); font-size:13px; margin:0; overflow-wrap:anywhere;}
+.error-actions{display:flex; gap:8px; margin-top:10px; flex-wrap:wrap;}
+.error-btn{
+  border:1px solid var(--border); background:var(--surface2); color:var(--text);
+  font-size:12.5px; padding:6px 12px; border-radius:10px; cursor:pointer;
+}
 
 .empty-state{flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:0 28px; gap:10px; animation:msgIn .4s ease both;}
 .empty-state .mark-big{
-  width:54px; height:54px; border-radius:16px; margin-bottom:4px;
+  width:58px; height:58px; border-radius:17px; margin-bottom:4px; overflow:hidden;
   background:conic-gradient(from 210deg, var(--accent), var(--accent2), var(--accent)); background-size:200% 200%;
   animation:float 3.4s ease-in-out infinite, markshift 6s linear infinite;
 }
+.empty-state .mark-big img{width:100%; height:100%; object-fit:cover; display:block;}
 @keyframes float{ 0%,100%{ transform:translateY(0) rotate(0deg); } 50%{ transform:translateY(-8px) rotate(4deg); } }
 .empty-state h1{font-size:21px; font-weight:650; margin:0;}
 .empty-state p{color:var(--text-dim); font-size:14px; margin:0; max-width:270px;}
@@ -132,9 +157,7 @@ header{
 .round-btn:active{ transform:scale(.88); }
 .round-btn.ghost{background:transparent; color:var(--text-dim);}
 .round-btn.send{background:var(--accent); color:#fff;}
-.round-btn.send:not(:disabled){ animation:pulseSend 2.4s ease-in-out infinite; }
-@keyframes pulseSend{ 0%,100%{ box-shadow:0 0 0 0 rgba(91,140,255,.4); } 50%{ box-shadow:0 0 0 6px rgba(91,140,255,0); } }
-.round-btn.send:disabled{opacity:.4; animation:none;}
+.round-btn.send:disabled{opacity:.4;}
 .round-btn svg{width:19px; height:19px;}
 
 /* ===================== SIGN-IN ===================== */
@@ -143,7 +166,8 @@ header{
   align-items:center; justify-content:center; gap:16px; padding:30px; z-index:50;
   padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
 }
-#signin .mark-big{width:62px; height:62px; border-radius:18px; background:conic-gradient(from 210deg, var(--accent), var(--accent2), var(--accent)); background-size:200% 200%; animation:markshift 6s linear infinite;}
+#signin .mark-big{width:62px; height:62px; border-radius:18px; overflow:hidden; background:conic-gradient(from 210deg, var(--accent), var(--accent2), var(--accent)); background-size:200% 200%; animation:markshift 6s linear infinite;}
+#signin .mark-big img{width:100%; height:100%; object-fit:cover; display:block;}
 #signin h1{font-size:23px; margin:0; font-weight:650;}
 #signin p{color:var(--text-dim); text-align:center; max-width:270px; margin:0; font-size:14px;}
 #gsi-container{margin-top:6px;}
@@ -152,16 +176,16 @@ header{
   background:var(--surface2); color:var(--text); font-size:14.5px; cursor:pointer;
 }
 
-/* ===================== SETTINGS SHEET ===================== */
+/* ===================== SHEETS ===================== */
 #settings-overlay{position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:40; display:none;}
 #settings-overlay.open{display:block;}
-#settings{
+#settings, #model-sheet{
   position:fixed; left:0; right:0; bottom:0; background:var(--surface); z-index:41;
   border-radius:20px 20px 0 0; padding:20px; transform:translateY(100%); transition:transform .25s ease;
   padding-bottom:calc(24px + env(safe-area-inset-bottom,0px)); max-height:85vh; overflow-y:auto;
 }
-#settings.open{transform:translateY(0);}
-#settings h2{margin:0 0 14px; font-size:18px;}
+#settings.open, #model-sheet.open{transform:translateY(0);}
+#settings h2, #model-sheet h2{margin:0 0 14px; font-size:18px;}
 #settings label{display:block; font-size:13px; color:var(--text-dim); margin:16px 0 7px;}
 #settings input[type=text], #settings input[type=password]{
   width:100%; padding:11px 12px; border-radius:10px; border:1px solid var(--border);
@@ -189,26 +213,19 @@ header{
 .model-opt.selected .check{border-color:var(--accent); background:var(--accent); position:relative;}
 .model-opt.selected .check::after{content:''; position:absolute; left:4px; top:1px; width:4px; height:8px; border:solid #fff; border-width:0 2px 2px 0; transform:rotate(45deg);}
 .free-badge{font-size:10px; background:rgba(62,207,142,.15); color:var(--success); padding:2px 7px; border-radius:6px; font-weight:600; margin-left:6px;}
-
-/* ===================== Model picker sheet (quick switch) ===================== */
-#model-sheet{
-  position:fixed; left:0; right:0; bottom:0; background:var(--surface); z-index:41;
-  border-radius:20px 20px 0 0; padding:20px; transform:translateY(100%); transition:transform .25s ease;
-  padding-bottom:calc(24px + env(safe-area-inset-bottom,0px)); max-height:70vh; overflow-y:auto;
-}
-#model-sheet.open{transform:translateY(0);}
-#model-sheet h2{margin:0 0 14px; font-size:18px;}
 </style>
 </head>
 <body>
 <div id="app">
   <header>
     <div class="brand">
-      <div class="mark"></div>
+      <div class="mark">
+        <img src="icons/icon-180.png" alt="" onerror="this.style.display='none'">
+      </div>
       <div class="brand-text">
         <span>Gemma</span>
         <button class="model-pill" id="model-pill-btn">
-          <span id="model-pill-label">Gemini 2.5 Flash</span>
+          <span id="model-pill-label">Gemini 3.5 Flash-Lite</span>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg>
         </button>
       </div>
@@ -217,7 +234,7 @@ header{
       <button class="icon-btn" id="new-chat-btn" title="Новый чат">
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
       </button>
-      <img class="avatar" id="avatar-btn" src="" alt="">
+      <img class="avatar" id="avatar-btn" src="" alt="Настройки">
     </div>
   </header>
 
@@ -240,7 +257,7 @@ header{
 
 <!-- Sign-in -->
 <div id="signin">
-  <div class="mark-big"></div>
+  <div class="mark-big"><img src="icons/icon-180.png" alt="" onerror="this.style.display='none'"></div>
   <h1>Gemma</h1>
   <p>Войдите через Google, чтобы начать общение с нейросетью</p>
   <div id="gsi-container"></div>
@@ -277,30 +294,31 @@ header{
 </div>
 
 <script>
-/* =========================================================
-   Gemma — клиент к Gemini API
-   Перед использованием впишите:
-   1) GOOGLE_CLIENT_ID — из Google Cloud Console (OAuth Client ID, Web)
-   2) Пользователь вписывает свой Gemini API ключ в настройках
-   ========================================================= */
 const GOOGLE_CLIENT_ID = "ВАШ_GOOGLE_CLIENT_ID.apps.googleusercontent.com";
 
-// Актуальные модели с бесплатным тарифом (Google AI Studio free tier).
-// id — то, что уходит в API-запрос; обновляйте при выходе новых версий.
+// Актуальные модели: по умолчанию используется gemini-3.5-flash-lite
 const MODELS = [
-  { id:'gemini-2.5-flash',      name:'Gemini 2.5 Flash',      desc:'Баланс скорости и качества — лучший выбор по умолчанию', free:true },
-  { id:'gemini-2.5-flash-lite', name:'Gemini 2.5 Flash-Lite', desc:'Самая быстрая и лёгкая модель', free:true },
-  { id:'gemini-flash-latest',   name:'Gemini Flash (latest)', desc:'Всегда указывает на новейшую Flash-модель', free:true },
-  { id:'gemini-2.5-pro',        name:'Gemini 2.5 Pro',        desc:'Самая мощная модель, более медленная, лимиты free-тарифа ниже', free:true },
+  { id:'gemini-3.5-flash-lite', name:'Gemini 3.5 Flash-Lite', desc:'Рекомендуемая быстрая модель по умолчанию', free:true },
+  { id:'gemini-flash-latest',   name:'Gemini Flash (latest)', desc:'Всегда указывает на актуальную Flash-модель', free:true },
+  { id:'gemini-2.5-flash-lite', name:'Gemini 2.5 Flash-Lite', desc:'Резервная лёгкая модель', free:true },
+  { id:'gemini-2.5-pro',        name:'Gemini 2.5 Pro',        desc:'Мощная модель для сложных задач', free:true },
 ];
+
+// Автоматический сброс, если в памяти осталась снятая gemini-2.5-flash
+let savedModel = localStorage.getItem('gemma_model');
+if (!savedModel || savedModel === 'gemini-2.5-flash' || !MODELS.some(m => m.id === savedModel)) {
+  savedModel = MODELS[0].id;
+  localStorage.setItem('gemma_model', savedModel);
+}
 
 const state = {
   user: JSON.parse(localStorage.getItem('gemma_user') || 'null'),
   apiKey: localStorage.getItem('gemma_api_key') || '',
   theme: localStorage.getItem('gemma_theme') || 'system',
-  model: localStorage.getItem('gemma_model') || MODELS[0].id,
+  model: savedModel,
   messages: [],
   pendingImages: [],
+  isSending: false,
 };
 
 const $ = (id) => document.getElementById(id);
@@ -322,7 +340,7 @@ function renderModelLists(){
     container.innerHTML = MODELS.map(m => `
       <div class="model-opt ${m.id===state.model?'selected':''}" data-id="${m.id}">
         <div class="model-opt-info">
-          <b>${m.name} ${m.free ? '<span class=\"free-badge\">Free</span>' : ''}</b>
+          <b>${m.name} ${m.free ? '<span class="free-badge">Free</span>' : ''}</b>
           <span>${m.desc}</span>
         </div>
         <div class="check"></div>
@@ -341,27 +359,28 @@ function renderModelLists(){
 }
 renderModelLists();
 
-$('model-pill-btn').addEventListener('click', () => {
+function openModelSheet(){
+  $('settings-overlay').classList.add('open');
   $('model-sheet').classList.add('open');
-});
-function closeModelSheet(){ $('model-sheet').classList.remove('open'); }
-document.addEventListener('click', (e) => {
-  const sheet = $('model-sheet');
-  if(sheet.classList.contains('open') && !sheet.contains(e.target) && e.target.id !== 'model-pill-btn' && !e.target.closest('#model-pill-btn')){
-    closeModelSheet();
+}
+function closeModelSheet(){
+  $('model-sheet').classList.remove('open');
+  if (!$('settings').classList.contains('open')) {
+    $('settings-overlay').classList.remove('open');
   }
-});
+}
+$('model-pill-btn').addEventListener('click', openModelSheet);
 
 const SUGGESTIONS = [
   'Объясни квантовую запутанность простыми словами',
-  'Придумай 5 идей для подарка на Новый год',
+  'Придумай 5 идей для подарка',
   'Напиши короткий план тренировок на неделю',
   'Помоги составить резюме'
 ];
 
 function renderEmptyState(){
   chatEl.innerHTML = `<div class="empty-state">
-    <div class="mark-big"></div>
+    <div class="mark-big"><img src="icons/icon-180.png" alt="" onerror="this.style.display='none'"></div>
     <h1>Чем могу помочь?</h1>
     <p>Задайте вопрос или прикрепите фото — Gemma всё разберёт.</p>
     <div class="chips">
@@ -381,7 +400,6 @@ function escapeHtml(str){
   return d.innerHTML;
 }
 
-// Очень лёгкий markdown: **bold**, `code`, ```блоки```, переносы строк, списки с "- "
 function renderMarkdownLite(text){
   let html = escapeHtml(text);
   html = html.replace(/```([\s\S]*?)```/g, (_, code) => `<pre><code>${code.trim()}</code></pre>`);
@@ -412,6 +430,23 @@ function addMessage(role, text, images=[]){
   return div;
 }
 
+function addErrorMessage(detail){
+  const empty = chatEl.querySelector('.empty-state');
+  if(empty) chatEl.innerHTML = '';
+  const div = document.createElement('div');
+  div.className = 'msg error';
+  div.innerHTML = `
+    <div class="error-title">⚠️ Не удалось получить ответ</div>
+    <p class="error-detail">${escapeHtml(detail)}</p>
+    <div class="error-actions">
+      <button class="error-btn" id="err-switch-model">Сменить модель</button>
+    </div>
+  `;
+  div.querySelector('#err-switch-model').addEventListener('click', openModelSheet);
+  chatEl.appendChild(div);
+  chatEl.scrollTop = chatEl.scrollHeight;
+}
+
 function addTyping(){
   const div = document.createElement('div');
   div.className = 'msg ai typing';
@@ -429,7 +464,7 @@ inputEl.addEventListener('input', () => {
   updateSendState();
 });
 function updateSendState(){
-  sendBtn.disabled = !(inputEl.value.trim().length || state.pendingImages.length);
+  sendBtn.disabled = state.isSending || !(inputEl.value.trim().length || state.pendingImages.length);
 }
 
 $('attach-btn').addEventListener('click', () => fileInput.click());
@@ -479,15 +514,17 @@ inputEl.addEventListener('keydown', (e) => {
 });
 
 async function sendMessage(){
+  if(state.isSending) return;
   const text = inputEl.value.trim();
   const images = state.pendingImages.slice();
   if(!text && !images.length) return;
   if(!state.apiKey){
     openSettings();
-    addMessage('ai', 'Чтобы Gemma могла отвечать, добавьте Gemini API ключ в настройках (кнопка с аватаром → настройки).');
+    addMessage('ai', 'Чтобы Gemma могла отвечать, добавьте Gemini API ключ в настройках.');
     return;
   }
 
+  state.isSending = true;
   addMessage('user', text, images.map(i => i.dataUrl));
   state.messages.push({ role:'user', text, images });
 
@@ -502,7 +539,10 @@ async function sendMessage(){
     state.messages.push({ role:'model', text: reply, images:[] });
   }catch(err){
     removeTyping();
-    const div = addMessage('error', '⚠️ Не удалось получить ответ: ' + err.message);
+    addErrorMessage(err.message);
+  } finally {
+    state.isSending = false;
+    updateSendState();
   }
 }
 
@@ -532,8 +572,7 @@ async function callGemini(history){
     throw new Error(msg);
   }
   const data = await resp.json();
-  const text = data?.candidates?.[0]?.content?.parts?.map(p=>p.text).join('') || '(пустой ответ)';
-  return text;
+  return data?.candidates?.[0]?.content?.parts?.map(p=>p.text).join('') || '(пустой ответ)';
 }
 
 $('new-chat-btn').addEventListener('click', () => {
@@ -548,16 +587,17 @@ function openSettings(){
   settingsOverlay.classList.add('open');
   settingsSheet.classList.add('open');
 }
-function closeSettings(){
+function closeAllSheets(){
   settingsOverlay.classList.remove('open');
   settingsSheet.classList.remove('open');
+  $('model-sheet').classList.remove('open');
 }
 avatarBtn.addEventListener('click', openSettings);
-settingsOverlay.addEventListener('click', closeSettings);
+settingsOverlay.addEventListener('click', closeAllSheets);
 $('save-settings-btn').addEventListener('click', () => {
   state.apiKey = $('api-key-input').value.trim();
   localStorage.setItem('gemma_api_key', state.apiKey);
-  closeSettings();
+  closeAllSheets();
 });
 document.querySelectorAll('#settings .theme-toggle button').forEach(btn => {
   btn.addEventListener('click', () => {
@@ -569,7 +609,7 @@ document.querySelectorAll('#settings .theme-toggle button').forEach(btn => {
 $('signout-btn').addEventListener('click', () => {
   localStorage.removeItem('gemma_user');
   state.user = null;
-  closeSettings();
+  closeAllSheets();
   showSignin();
 });
 
@@ -594,7 +634,7 @@ function afterSignin(){
 }
 function defaultAvatar(){
   return 'data:image/svg+xml;utf8,' + encodeURIComponent(
-    `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"><rect width="40" height="40" rx="20" fill="%235b8cff"/></svg>`
+    `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="%238b929a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="24" height="24" fill="%231b1f24" stroke="none"/><circle cx="12" cy="8.5" r="3.5"/><path d="M5 19.5c1.5-3.2 4-4.5 7-4.5s5.5 1.3 7 4.5"/></svg>`
   );
 }
 
