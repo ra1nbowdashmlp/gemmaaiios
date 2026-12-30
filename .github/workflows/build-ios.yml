@@ -1,4 +1,4 @@
-name: Build iOS IPA
+name: Build GemmaAI IPA
 
 on:
   workflow_dispatch:
@@ -6,81 +6,100 @@ on:
     branches: [ main, master ]
 
 concurrency:
-  group: build-ios-ipa-${{ github.ref }}
+  group: gemmaai-ipa-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  build-ipa:
+  build:
     runs-on: macos-15
-    timeout-minutes: 20
+    timeout-minutes: 15
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Locate web files
-        id: web
-        run: |
-          set -e
-          if [ -f "index.html" ]; then
-            WEB_DIR="."
-          elif [ -f "gemmaaiios-main/index.html" ]; then
-            WEB_DIR="gemmaaiios-main"
-          else
-            echo "ERROR: index.html не найден"
-            exit 1
-          fi
-          echo "WEB_DIR=$WEB_DIR"
-          echo "dir=$WEB_DIR" >> "$GITHUB_OUTPUT"
-
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: "20"
+          cache: "npm"
+          cache-dependency-path: ios-wrap/package-lock.json
 
-      - name: Scaffold Capacitor iOS project
+      - name: Prepare web source & Capacitor iOS project
         run: |
-          set -e
-          rm -rf cap-build
-          mkdir -p cap-build/www
-          cp -R "${{ steps.web.outputs.dir }}/index.html" cap-build/www/
-          [ -f "${{ steps.web.outputs.dir }}/manifest.json" ] && cp "${{ steps.web.outputs.dir }}/manifest.json" cap-build/www/
-          [ -d "${{ steps.web.outputs.dir }}/icons" ] && cp -R "${{ steps.web.outputs.dir }}/icons" cap-build/www/
+          set -euo pipefail
 
-          cd cap-build
-          npm init -y >/dev/null 2>&1
-          npm install --no-audit --no-fund @capacitor/core @capacitor/cli @capacitor/ios
+          if [ -f "index.html" ]; then
+            SRC_DIR="."
+          elif [ -f "gemmaaiios-main/index.html" ]; then
+            SRC_DIR="gemmaaiios-main"
+          else
+            echo "ERROR: index.html not found"
+            exit 1
+          fi
+
+          rm -rf ios-wrap out
+          mkdir -p ios-wrap/www out
+
+          cp "$SRC_DIR/index.html" ios-wrap/www/
+          [ -f "$SRC_DIR/manifest.json" ] && cp "$SRC_DIR/manifest.json" ios-wrap/www/
+          [ -d "$SRC_DIR/icons" ] && cp -R "$SRC_DIR/icons" ios-wrap/www/
+
+          cd ios-wrap
+          cat > package.json <<'EOF'
+          {
+            "name": "gemmaai-ios",
+            "version": "1.0.0",
+            "private": true,
+            "dependencies": {
+              "@capacitor/core": "^6.0.0",
+              "@capacitor/cli": "^6.0.0",
+              "@capacitor/ios": "^6.0.0"
+            }
+          }
+          EOF
+
+          npm install --no-audit --no-fund
           npx cap init GemmaAI com.gemmaai.app --web-dir=www
           npx cap add ios
 
-      - name: Archive unsigned .app
+          ICONSET="ios/App/App/Assets.xcassets/AppIcon.appiconset"
+          if [ -d "$ICONSET" ] && [ -f "www/icons/icon-512.png" ]; then
+            cp "www/icons/icon-512.png" "$ICONSET/AppIcon-512@2x.png" || true
+          fi
+
+      - name: Archive iOS app
         run: |
-          set -e
-          cd cap-build/ios/App
+          set -euo pipefail
+          cd ios-wrap/ios/App
+
           xcodebuild archive \
             -project App.xcodeproj \
             -scheme App \
             -configuration Release \
             -sdk iphoneos \
-            -derivedDataPath ../../build/DD \
-            -archivePath ../../build/App.xcarchive \
+            -derivedDataPath "$GITHUB_WORKSPACE/out/DerivedData" \
+            -archivePath "$GITHUB_WORKSPACE/out/GemmaAI.xcarchive" \
             COMPILER_INDEX_STORE_ENABLE=NO \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGN_IDENTITY=""
+            CODE_SIGN_IDENTITY="" \
+            AD_HOC_CODE_SIGNING_ALLOWED=YES
 
       - name: Pack GemmaAI.ipa
         run: |
-          set -e
-          APP_PATH=$(find cap-build/build/App.xcarchive/Products/Applications -maxdepth 1 -name "*.app" | head -n 1)
+          set -euo pipefail
+          APP_PATH=$(find "$GITHUB_WORKSPACE/out/GemmaAI.xcarchive/Products/Applications" -maxdepth 1 -name "*.app" | head -n 1)
           test -n "$APP_PATH"
-          rm -rf ipa-out
-          mkdir -p ipa-out/Payload
-          cp -R "$APP_PATH" ipa-out/Payload/
-          (cd ipa-out && zip -qry ../GemmaAI.ipa Payload)
-          unzip -l GemmaAI.ipa | head -n 15
 
-      - name: Upload GemmaAI.ipa
+          rm -rf "$GITHUB_WORKSPACE/out/Payload"
+          mkdir -p "$GITHUB_WORKSPACE/out/Payload"
+          cp -R "$APP_PATH" "$GITHUB_WORKSPACE/out/Payload/"
+
+          (cd "$GITHUB_WORKSPACE/out" && zip -qry "$GITHUB_WORKSPACE/GemmaAI.ipa" Payload)
+          ls -lh "$GITHUB_WORKSPACE/GemmaAI.ipa"
+
+      - name: Upload IPA
         uses: actions/upload-artifact@v4
         with:
           name: GemmaAI-ipa
