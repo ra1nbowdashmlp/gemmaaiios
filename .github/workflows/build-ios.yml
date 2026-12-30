@@ -1,4 +1,4 @@
-name: Build IPA
+name: Build iOS IPA
 
 on:
   workflow_dispatch:
@@ -6,68 +6,79 @@ on:
     branches: [ main, master ]
 
 concurrency:
-  group: build-ipa-${{ github.ref }}
+  group: build-ios-ipa-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  ipa:
+  build-ipa:
     runs-on: macos-15
-    timeout-minutes: 15
+    timeout-minutes: 20
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Verify Xcode project exists
-        id: check
+      - name: Locate web files
+        id: web
         run: |
           set -e
-          XCODEPROJ=$(find . -maxdepth 4 -name "*.xcodeproj" | head -n 1 || true)
-          XCWORKSPACE=$(find . -maxdepth 4 -name "*.xcworkspace" -not -path "*Pods*" -not -path "*project.xcworkspace*" | head -n 1 || true)
-          echo "XCODEPROJ=$XCODEPROJ"
-          echo "XCWORKSPACE=$XCWORKSPACE"
-          if [ -z "$XCODEPROJ" ] && [ -z "$XCWORKSPACE" ]; then
-            echo "ERROR: Нет .xcodeproj или .xcworkspace. Сначала сгенерируйте iOS-проект (например, Capacitor/XcodeGen)."
+          if [ -f "index.html" ]; then
+            WEB_DIR="."
+          elif [ -f "gemmaaiios-main/index.html" ]; then
+            WEB_DIR="gemmaaiios-main"
+          else
+            echo "ERROR: index.html не найден"
             exit 1
           fi
-          echo "proj=$XCODEPROJ" >> "$GITHUB_OUTPUT"
-          echo "ws=$XCWORKSPACE" >> "$GITHUB_OUTPUT"
+          echo "WEB_DIR=$WEB_DIR"
+          echo "dir=$WEB_DIR" >> "$GITHUB_OUTPUT"
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Scaffold Capacitor iOS project
+        run: |
+          set -e
+          rm -rf cap-build
+          mkdir -p cap-build/www
+          cp -R "${{ steps.web.outputs.dir }}/index.html" cap-build/www/
+          [ -f "${{ steps.web.outputs.dir }}/manifest.json" ] && cp "${{ steps.web.outputs.dir }}/manifest.json" cap-build/www/
+          [ -d "${{ steps.web.outputs.dir }}/icons" ] && cp -R "${{ steps.web.outputs.dir }}/icons" cap-build/www/
+
+          cd cap-build
+          npm init -y >/dev/null 2>&1
+          npm install --no-audit --no-fund @capacitor/core @capacitor/cli @capacitor/ios
+          npx cap init GemmaAI com.gemmaai.app --web-dir=www
+          npx cap add ios
 
       - name: Archive unsigned .app
         run: |
           set -e
-          ARGS=()
-          if [ -n "${{ steps.check.outputs.ws }}" ]; then
-            ARGS+=(-workspace "${{ steps.check.outputs.ws }}")
-          else
-            ARGS+=(-project "${{ steps.check.outputs.proj }}")
-          fi
-
-          SCHEME=$(xcodebuild -list -json "${ARGS[@]}" \
-            | python3 -c "import sys,json; d=json.load(sys.stdin); k='workspace' if 'workspace' in d else 'project'; print(d[k]['schemes'][0])")
-
+          cd cap-build/ios/App
           xcodebuild archive \
-            "${ARGS[@]}" \
-            -scheme "$SCHEME" \
+            -project App.xcodeproj \
+            -scheme App \
             -configuration Release \
             -sdk iphoneos \
-            -derivedDataPath build/DD \
-            -archivePath build/App.xcarchive \
+            -derivedDataPath ../../build/DD \
+            -archivePath ../../build/App.xcarchive \
             COMPILER_INDEX_STORE_ENABLE=NO \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY=""
 
-      - name: Pack .ipa
+      - name: Pack GemmaAI.ipa
         run: |
           set -e
-          APP_PATH=$(find build/App.xcarchive/Products/Applications -maxdepth 1 -name "*.app" | head -n 1)
+          APP_PATH=$(find cap-build/build/App.xcarchive/Products/Applications -maxdepth 1 -name "*.app" | head -n 1)
           test -n "$APP_PATH"
-          rm -rf build/Payload build/GemmaAI.ipa
-          mkdir -p build/Payload
-          cp -R "$APP_PATH" build/Payload/
-          (cd build && zip -qry ../GemmaAI.ipa Payload)
-          unzip -l GemmaAI.ipa | head -n 20
+          rm -rf ipa-out
+          mkdir -p ipa-out/Payload
+          cp -R "$APP_PATH" ipa-out/Payload/
+          (cd ipa-out && zip -qry ../GemmaAI.ipa Payload)
+          unzip -l GemmaAI.ipa | head -n 15
 
       - name: Upload GemmaAI.ipa
         uses: actions/upload-artifact@v4
