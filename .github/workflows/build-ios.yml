@@ -22,8 +22,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "20"
-          cache: "npm"
-          cache-dependency-path: ios-wrap/package-lock.json
 
       - name: Prepare web source & Capacitor iOS project
         run: |
