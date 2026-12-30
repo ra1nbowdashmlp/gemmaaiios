@@ -116,6 +116,16 @@ jobs:
           EOF
           fi
 
+      - name: Patch App project deployment target to iOS 14.0
+        run: |
+          set -euo pipefail
+          ruby -e '
+            pbxproj = "ios/App/App.xcodeproj/project.pbxproj"
+            content = File.read(pbxproj)
+            content.gsub!(/IPHONEOS_DEPLOYMENT_TARGET = [0-9.]+;/, "IPHONEOS_DEPLOYMENT_TARGET = 14.0;")
+            File.write(pbxproj, content)
+          '
+
       - name: Write Podfile for iOS 14.0
         run: |
           set -euo pipefail
