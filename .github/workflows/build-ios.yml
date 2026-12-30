@@ -42,7 +42,7 @@ jobs:
           [ -d icons ] && cp -R icons www/ || true
           [ -d assets ] && cp -R assets www/ || true
 
-      - name: Install Capacitor 6.1.2 (cached)
+      - name: Cache Capacitor packages
         uses: actions/cache@v4
         with:
           path: |
@@ -50,7 +50,7 @@ jobs:
             ~/.npm
           key: gemma-npm-${{ runner.os }}-cap-6.1.2
 
-      - name: Ensure Capacitor packages
+      - name: Ensure Capacitor 6.1.2
         run: |
           set -euo pipefail
           if [ ! -d node_modules/@capacitor/ios ]; then
@@ -128,10 +128,6 @@ jobs:
           cat > ios/App/Podfile <<'EOF'
           platform :ios, '14.0'
           use_frameworks! :linkage => :static
-
-          install! 'cocoapods',
-            :deterministic_uuids => false,
-            :input_output_paths => false
 
           target 'App' do
             pod 'Capacitor', :path => '../../node_modules/@capacitor/ios'
