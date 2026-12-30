@@ -61,14 +61,29 @@ jobs:
 
       - name: Set iOS 14.0 target in Podfile
         run: |
-          sed -i '' "s/platform :ios, .*/platform :ios, '14.0'/" ios/App/Podfile
           ruby -e '
             p = "ios/App/Podfile"
             s = File.read(p)
-            unless s.include?("IPHONEOS_DEPLOYMENT_TARGET")
-              s << "\npost_install do |installer|\n  installer.pods_project.targets.each do |t|\n    t.build_configurations.each do |c|\n      c.build_settings[\"IPHONEOS_DEPLOYMENT_TARGET\"] = \"14.0\"\n      c.build_settings[\"ENABLE_USER_SCRIPT_SANDBOXING\"] = \"NO\"\n    end\n  end\nend\n"
-              File.write(p, s)
+            s.gsub!(/platform :ios, .*/, "platform :ios, '\''14.0'\''")
+
+            patch = <<~RUBY.chomp
+                installer.pods_project.targets.each do |t|
+                  t.build_configurations.each do |c|
+                    c.build_settings["IPHONEOS_DEPLOYMENT_TARGET"] = "14.0"
+                    c.build_settings["ENABLE_USER_SCRIPT_SANDBOXING"] = "NO"
+                  end
+                end
+            RUBY
+
+            if s.match?(/post_install\s+do\s*\|[^|]*\|/)
+              unless s.include?("IPHONEOS_DEPLOYMENT_TARGET")
+                s.sub!(/(post_install\s+do\s*\|[^|]*\|\n)/, "\\1#{patch}\n")
+              end
+            else
+              s << "\npost_install do |installer|\n#{patch}\nend\n"
             end
+
+            File.write(p, s)
           '
 
       - name: Pod install
