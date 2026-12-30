@@ -1,4 +1,4 @@
-name: Fast Build
+name: Build IPA
 
 on:
   workflow_dispatch:
@@ -6,43 +6,48 @@ on:
     branches: [ main, master ]
 
 concurrency:
-  group: fast-build-${{ github.ref }}
+  group: build-ipa-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  build:
+  ipa:
     runs-on: macos-15
-    timeout-minutes: 8
+    timeout-minutes: 15
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Inspect repo
-        run: |
-          pwd
-          find . -maxdepth 3 -not -path '*/.*'
-
-      - name: Build Xcode if present (timeout 4m)
-        id: xcode
+      - name: Verify Xcode project exists
+        id: check
         run: |
           set -e
-          XCODEPROJ=$(find . -maxdepth 3 -name "*.xcodeproj" | head -n 1 || true)
-          XCWORKSPACE=$(find . -maxdepth 3 -name "*.xcworkspace" -not -path "*Pods*" | head -n 1 || true)
-
+          XCODEPROJ=$(find . -maxdepth 4 -name "*.xcodeproj" | head -n 1 || true)
+          XCWORKSPACE=$(find . -maxdepth 4 -name "*.xcworkspace" -not -path "*Pods*" -not -path "*project.xcworkspace*" | head -n 1 || true)
+          echo "XCODEPROJ=$XCODEPROJ"
+          echo "XCWORKSPACE=$XCWORKSPACE"
           if [ -z "$XCODEPROJ" ] && [ -z "$XCWORKSPACE" ]; then
-            echo "NO_XCODE=1" >> "$GITHUB_OUTPUT"
-            echo "Xcode-проект не найден, пропускаю xcodebuild"
-            exit 0
+            echo "ERROR: Нет .xcodeproj или .xcworkspace. Сначала сгенерируйте iOS-проект (например, Capacitor/XcodeGen)."
+            exit 1
+          fi
+          echo "proj=$XCODEPROJ" >> "$GITHUB_OUTPUT"
+          echo "ws=$XCWORKSPACE" >> "$GITHUB_OUTPUT"
+
+      - name: Archive unsigned .app
+        run: |
+          set -e
+          ARGS=()
+          if [ -n "${{ steps.check.outputs.ws }}" ]; then
+            ARGS+=(-workspace "${{ steps.check.outputs.ws }}")
+          else
+            ARGS+=(-project "${{ steps.check.outputs.proj }}")
           fi
 
-          echo "NO_XCODE=0" >> "$GITHUB_OUTPUT"
-          SCHEME=$(xcodebuild -list -json ${XCWORKSPACE:+-workspace "$XCWORKSPACE"} ${XCODEPROJ:+-project "$XCODEPROJ"} \
+          SCHEME=$(xcodebuild -list -json "${ARGS[@]}" \
             | python3 -c "import sys,json; d=json.load(sys.stdin); k='workspace' if 'workspace' in d else 'project'; print(d[k]['schemes'][0])")
 
-          timeout 240 xcodebuild archive \
-            ${XCWORKSPACE:+-workspace "$XCWORKSPACE"} \
-            ${XCODEPROJ:+-project "$XCODEPROJ"} \
+          xcodebuild archive \
+            "${ARGS[@]}" \
             -scheme "$SCHEME" \
             -configuration Release \
             -sdk iphoneos \
@@ -53,24 +58,20 @@ jobs:
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY=""
 
-          APP_PATH=$(find build/App.xcarchive/Products/Applications -maxdepth 1 -name "*.app" | head -n 1)
-          mkdir -p build/Payload
-          cp -R "$APP_PATH" build/Payload/
-          (cd build && zip -qry ../App-unsigned.ipa Payload)
-
-      - name: Package web/PWA fallback (if no xcodeproj)
-        if: steps.xcode.outputs.NO_XCODE == '1'
+      - name: Pack .ipa
         run: |
           set -e
-          SRC_DIR="."
-          [ -d "gemmaaiios-main" ] && SRC_DIR="gemmaaiios-main"
-          zip -rq App-bundle.zip "$SRC_DIR" -x "*.git*" -x "build/*"
+          APP_PATH=$(find build/App.xcarchive/Products/Applications -maxdepth 1 -name "*.app" | head -n 1)
+          test -n "$APP_PATH"
+          rm -rf build/Payload build/GemmaAI.ipa
+          mkdir -p build/Payload
+          cp -R "$APP_PATH" build/Payload/
+          (cd build && zip -qry ../GemmaAI.ipa Payload)
+          unzip -l GemmaAI.ipa | head -n 20
 
-      - name: Upload artifact
+      - name: Upload GemmaAI.ipa
         uses: actions/upload-artifact@v4
         with:
-          name: build-output
-          path: |
-            App-unsigned.ipa
-            App-bundle.zip
-          if-no-files-found: warn
+          name: GemmaAI-ipa
+          path: GemmaAI.ipa
+          if-no-files-found: error
