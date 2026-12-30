@@ -7,7 +7,8 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="manifest" href="manifest.json" />
-  <link rel="apple-touch-icon" href="icons/icon-180.png" />
+  <link id="appleIcon" rel="apple-touch-icon" href="icons/icon-180.png" />
+  <link id="favIcon" rel="icon" href="icons/favicon-32.png" />
   <title>Gemma</title>
   <style>
     :root {
@@ -63,17 +64,17 @@
       font-size: 18px;
     }
     .brand-badge {
-      width: 28px;
-      height: 28px;
-      border-radius: 8px;
-      background: linear-gradient(135deg, #5b7cfa, #9b6dff);
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      overflow: hidden;
       display: grid;
       place-items: center;
-      overflow: hidden;
+      background: #1d2230;
     }
-    .brand-badge img { width: 100%; height: 100%; object-fit: cover; }
+    .brand-badge svg { width: 100%; height: 100%; display: block; }
 
-    .top-actions { display: flex; align-items: center; gap: 6px; }
+    .top-actions { display: flex; align-items: center; gap: 4px; }
     .icon-btn {
       width: 36px;
       height: 36px;
@@ -86,17 +87,20 @@
       cursor: pointer;
     }
     .icon-btn:active { background: rgba(255,255,255,0.08); }
+    .icon-btn svg { width: 20px; height: 20px; display: block; }
+
     .avatar-btn {
-      width: 32px;
-      height: 32px;
+      width: 34px;
+      height: 34px;
       border-radius: 999px;
       border: 1px solid var(--border);
       background: #23262f;
       color: var(--text);
-      font-size: 13px;
-      font-weight: 600;
+      display: grid;
+      place-items: center;
       cursor: pointer;
     }
+    .avatar-btn svg { width: 18px; height: 18px; }
 
     .searchbar {
       display: none;
@@ -183,6 +187,9 @@
       background: rgba(13, 14, 17, 0.85);
     }
     .dl-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
       border: 1px solid var(--border);
       background: var(--panel);
       color: var(--text);
@@ -191,6 +198,7 @@
       font-size: 12px;
       cursor: pointer;
     }
+    .dl-btn svg { width: 14px; height: 14px; }
 
     .chips {
       display: flex;
@@ -259,7 +267,7 @@
     .composer-row {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 4px;
     }
     .input-pill {
       flex: 1;
@@ -295,6 +303,7 @@
       cursor: pointer;
       flex: 0 0 auto;
     }
+    .send-btn svg { width: 16px; height: 16px; }
     .send-btn.stop { background: var(--danger); }
     .icon-btn.recording { color: var(--danger); background: rgba(239, 68, 68, 0.16); }
 
@@ -311,7 +320,7 @@
     .sheet {
       width: 100%;
       max-width: 640px;
-      max-height: 82dvh;
+      max-height: 84dvh;
       overflow-y: auto;
       background: var(--panel);
       border-top-left-radius: 22px;
@@ -320,9 +329,9 @@
       padding: 18px;
     }
     .sheet h3 { margin: 0 0 12px; font-size: 17px; }
-    .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
-    .field label { font-size: 13px; color: var(--muted); }
-    .field input, .field textarea {
+    .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+    .field label { font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 8px; }
+    .field input[type="password"], .field input[type="text"] {
       width: 100%;
       padding: 10px 12px;
       border-radius: 12px;
@@ -331,6 +340,36 @@
       color: var(--text);
       font-family: inherit;
     }
+
+    .icon-picker {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+    .icon-option {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      padding: 10px 6px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .icon-option.active {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(76, 111, 255, 0.25);
+    }
+    .icon-option svg {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      display: block;
+    }
+
     .primary-btn {
       width: 100%;
       padding: 11px;
@@ -358,16 +397,34 @@
   <div class="app">
     <header class="topbar">
       <div class="brand">
-        <div class="brand-badge">
-          <img src="icons/icon-180.png" alt="Gemma" onerror="this.style.display='none'" />
-        </div>
+        <div class="brand-badge" id="brandBadge"></div>
         <span>Gemma</span>
       </div>
       <div class="top-actions">
-        <button class="icon-btn" id="btnSearch" title="Поиск" aria-label="Поиск">🔍</button>
-        <button class="icon-btn" id="btnHistory" title="Чаты" aria-label="Чаты">🕒</button>
-        <button class="icon-btn" id="btnNewChat" title="Новый чат" aria-label="Новый чат">＋</button>
-        <button class="avatar-btn" id="btnSettings" title="Настройки API">API</button>
+        <button class="icon-btn" id="btnSearch" title="Поиск" aria-label="Поиск">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="7"></circle>
+            <line x1="20" y1="20" x2="16.2" y2="16.2"></line>
+          </svg>
+        </button>
+        <button class="icon-btn" id="btnHistory" title="Чаты" aria-label="Чаты">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9"></circle>
+            <polyline points="12 7 12 12 15.5 14"></polyline>
+          </svg>
+        </button>
+        <button class="icon-btn" id="btnNewChat" title="Новый чат" aria-label="Новый чат">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
+        </button>
+        <button class="avatar-btn" id="btnSettings" title="Настройки" aria-label="Настройки">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.63.26 1.15.86 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+        </button>
       </div>
     </header>
 
@@ -381,13 +438,30 @@
       <div class="attachments-strip" id="attachmentsStrip"></div>
 
       <div class="composer-row">
-        <button class="icon-btn" id="btnAttach" title="Фото, видео, файл" aria-label="Вложения">＋</button>
-        <button class="icon-btn" id="btnMic" title="Голосовое" aria-label="Голосовое">🎙️</button>
-        <button class="icon-btn" id="btnCamera" title="Камера" aria-label="Камера">📷</button>
+        <button class="icon-btn" id="btnAttach" title="Фото, видео, файл" aria-label="Вложения">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <circle cx="12" cy="12" r="9.5"></circle>
+            <line x1="12" y1="8" x2="12" y2="16"></line>
+            <line x1="8" y1="12" x2="16" y2="12"></line>
+          </svg>
+        </button>
+        <button class="icon-btn" id="btnMic" title="Голосовое" aria-label="Голосовое">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="9" y="3" width="6" height="11" rx="3"></rect>
+            <path d="M5 10v1a7 7 0 0 0 14 0v-1"></path>
+            <line x1="12" y1="18" x2="12" y2="21"></line>
+          </svg>
+        </button>
+        <button class="icon-btn" id="btnCamera" title="Камера" aria-label="Камера">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 8h3l2-2h6l2 2h3a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2z"></path>
+            <circle cx="12" cy="14" r="3.5"></circle>
+          </svg>
+        </button>
 
         <div class="input-pill">
           <textarea id="prompt" rows="1" placeholder="Спросите или попросите нарисовать..."></textarea>
-          <button class="send-btn" id="btnSend" title="Отправить" aria-label="Отправить">▲</button>
+          <button class="send-btn" id="btnSend" title="Отправить" aria-label="Отправить"></button>
         </div>
       </div>
     </div>
@@ -401,11 +475,43 @@
   </div>
 
   <script>
-    const STORAGE_KEY = 'gemma_chats_v1';
-    const SETTINGS_KEY = 'gemma_settings_v1';
+    const STORAGE_KEY = 'gemma_chats_v2';
+    const SETTINGS_KEY = 'gemma_settings_v2';
 
-    const DEFAULT_TEXT_MODEL = 'gemini-2.5-flash';
-    const DEFAULT_IMAGE_MODEL = 'imagen-3.0-generate-002';
+    // Только одна модель — без выбора в UI
+    const MODEL_ID = 'gemini-3.5-flash-lite';
+
+    const ICON_SEND = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"></line><polyline points="6 11 12 5 18 11"></polyline></svg>`;
+    const ICON_STOP = `<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2.5"></rect></svg>`;
+    const ICON_DL = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12"></path><polyline points="7 11 12 16 17 11"></polyline><path d="M5 20h14"></path></svg>`;
+
+    // Набор нарисованных SVG-иконок приложения (можно менять)
+    const APP_ICONS = [
+      {
+        id: 'minimal',
+        name: 'Минимал',
+        iosName: null,
+        svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><defs><linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#4c6fff"/><stop offset="100%" stop-color="#7c4dff"/></linearGradient></defs><rect width="120" height="120" rx="26" fill="url(#g1)"/><path d="M60 22c4 20 18 34 38 38-20 4-34 18-38 38-4-20-18-34-38-38 20-4 34-18 38-38z" fill="#fff"/></svg>`
+      },
+      {
+        id: 'neon',
+        name: 'Неон',
+        iosName: 'AppIconNeon',
+        svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><defs><linearGradient id="g2" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#0f172a"/><stop offset="100%" stop-color="#1e1b4b"/></linearGradient><linearGradient id="gs" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#22d3ee"/><stop offset="100%" stop-color="#c084fc"/></linearGradient></defs><rect width="120" height="120" rx="26" fill="url(#g2)"/><path d="M60 22c4 20 18 34 38 38-20 4-34 18-38 38-4-20-18-34-38-38 20-4 34-18 38-38z" fill="url(#gs)"/></svg>`
+      },
+      {
+        id: 'ios6',
+        name: 'iOS 6',
+        iosName: 'AppIconRetro',
+        svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><defs><linearGradient id="g3" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#8bb8ff"/><stop offset="50%" stop-color="#2e67e8"/><stop offset="100%" stop-color="#12389c"/></linearGradient></defs><rect width="120" height="120" rx="26" fill="url(#g3)"/><ellipse cx="60" cy="24" rx="58" ry="30" fill="rgba(255,255,255,0.28)"/><path d="M60 28c3.5 17 15 28.5 32 32-17 3.5-28.5 15-32 32-3.5-17-15-28.5-32-32 17-3.5 28.5-15 32-32z" fill="#fff"/></svg>`
+      },
+      {
+        id: 'winter',
+        name: 'Зима',
+        iosName: 'AppIconWinter',
+        svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><defs><linearGradient id="g4" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#0b1d3a"/><stop offset="100%" stop-color="#1e4e79"/></linearGradient></defs><rect width="120" height="120" rx="26" fill="url(#g4)"/><g stroke="#e0f2fe" stroke-width="5" stroke-linecap="round"><line x1="60" y1="24" x2="60" y2="96"/><line x1="24" y1="60" x2="96" y2="60"/><line x1="35" y1="35" x2="85" y2="85"/><line x1="85" y1="35" x2="35" y2="85"/></g><circle cx="60" cy="60" r="10" fill="#bae6fd"/></svg>`
+      }
+    ];
 
     let state = {
       chats: [],
@@ -419,25 +525,40 @@
 
     const $ = (id) => document.getElementById(id);
 
+    function svgToDataUrl(svg) {
+      return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    }
+
+    function applyAppIcon(iconId) {
+      const icon = APP_ICONS.find(i => i.id === iconId) || APP_ICONS[0];
+      $('brandBadge').innerHTML = icon.svg;
+      const dataUrl = svgToDataUrl(icon.svg);
+      $('appleIcon').href = dataUrl;
+      $('favIcon').href = dataUrl;
+
+      // Если собрано в Capacitor с нативным плагином смены иконки iOS
+      try {
+        if (window.Capacitor?.Plugins?.AppIcon?.change) {
+          window.Capacitor.Plugins.AppIcon.change({ name: icon.iosName });
+        }
+      } catch {}
+    }
+
     function loadSettings() {
       try {
-        const raw = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}');
-        delete raw.model;
         return Object.assign({
           apiKey: '',
-          systemPrompt: 'Ты Gemma — дружелюбный мультимодальный ассистент. Отвечай кратко, по делу, на русском языке. Если просят нарисовать или создать картинку — также генерируй изображение.',
           autoSpeak: false,
-          generateImages: true
-        }, raw);
+          generateImages: true,
+          appIcon: 'minimal'
+        }, JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}'));
       } catch {
-        return { apiKey: '', systemPrompt: '', autoSpeak: false, generateImages: true };
+        return { apiKey: '', autoSpeak: false, generateImages: true, appIcon: 'minimal' };
       }
     }
 
     function saveSettings(s) {
-      const clean = Object.assign({}, s);
-      delete clean.model;
-      localStorage.setItem(SETTINGS_KEY, JSON.stringify(clean));
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify(s));
     }
 
     function loadChats() {
@@ -467,7 +588,7 @@
         messages: [
           {
             role: 'assistant',
-            text: 'Привет! Я Gemma. Могу ответить текстом, разобрать фото, видео, аудио или файлы, записать голосовое и сгенерировать изображение.',
+            text: 'Привет! Я Gemma. Отправь текст, фото, видео, голосовое или файл — отвечу и при необходимости сгенерирую изображение.',
             images: [],
             actions: ['Нарисуй обложку для портфолио', 'Помоги составить резюме', 'Разбери прикреплённое фото']
           }
@@ -512,7 +633,7 @@
             } else {
               const badge = document.createElement('div');
               badge.className = 'chip';
-              badge.textContent = `📎 ${a.name}`;
+              badge.textContent = a.name;
               grid.appendChild(badge);
             }
           }
@@ -541,7 +662,7 @@
             foot.innerHTML = `<span>${imgObj.label || 'Сгенерировано Gemini'}</span>`;
             const dl = document.createElement('button');
             dl.className = 'dl-btn';
-            dl.textContent = '⬇ Скачать';
+            dl.innerHTML = `${ICON_DL} Скачать`;
             dl.onclick = () => {
               const a = document.createElement('a');
               a.href = imgObj.url;
@@ -619,7 +740,7 @@
           v.src = a.dataUrl;
           item.appendChild(v);
         } else {
-          item.textContent = a.mime.startsWith('audio/') ? '🎵 Audio' : '📄 File';
+          item.textContent = a.mime.startsWith('audio/') ? 'Audio' : 'File';
         }
         const rm = document.createElement('button');
         rm.className = 'att-remove';
@@ -650,7 +771,7 @@
       return /(нарисуй|сгенерируй|создай\s+(картинку|фото|изображение|арт|обложку|логотип)|draw|generate\s+image)/i.test(text || '');
     }
 
-    async function callGeminiTextAndImages(chat, promptText, attachments, settings, signal) {
+    async function callGemini(chat, promptText, settings, signal) {
       const contents = chat.messages
         .filter(m => m.role === 'user' || m.role === 'assistant')
         .slice(-12)
@@ -668,15 +789,12 @@
 
       const body = {
         contents,
-        systemInstruction: settings.systemPrompt
-          ? { parts: [{ text: settings.systemPrompt }] }
-          : undefined,
         generationConfig: settings.generateImages && wantsImageGeneration(promptText)
           ? { responseModalities: ['TEXT', 'IMAGE'] }
           : undefined
       };
 
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${DEFAULT_TEXT_MODEL}:generateContent?key=${encodeURIComponent(settings.apiKey)}`;
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL_ID}:generateContent?key=${encodeURIComponent(settings.apiKey)}`;
       const res = await fetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -701,29 +819,6 @@
             label: 'Сгенерировано Gemini'
           });
         }
-      }
-
-      if (settings.generateImages && wantsImageGeneration(promptText) && outImages.length === 0) {
-        try {
-          const imgUrl = `https://generativelanguage.googleapis.com/v1beta/models/${DEFAULT_IMAGE_MODEL}:predict?key=${encodeURIComponent(settings.apiKey)}`;
-          const imgRes = await fetch(imgUrl, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              instances: [{ prompt: promptText }],
-              parameters: { sampleCount: 1 }
-            }),
-            signal
-          });
-          const imgData = await imgRes.json();
-          const b64 = imgData?.predictions?.[0]?.bytesBase64Encoded;
-          if (b64) {
-            outImages.push({
-              url: `data:image/png;base64,${b64}`,
-              label: 'Сгенерировано Imagen'
-            });
-          }
-        } catch {}
       }
 
       return { text: outText.trim(), images: outImages };
@@ -759,7 +854,7 @@
       renderChat();
 
       if (!settings.apiKey) {
-        placeholder.text = 'Добавьте Gemini API ключ в настройках (кнопка API в правом верхнем углу).';
+        placeholder.text = 'Добавьте Gemini API ключ в настройках (иконка шестерёнки справа вверху).';
         saveChats();
         renderChat();
         return;
@@ -768,11 +863,11 @@
       const controller = new AbortController();
       state.abortController = controller;
       const sendBtn = $('btnSend');
-      sendBtn.textContent = '■';
+      sendBtn.innerHTML = ICON_STOP;
       sendBtn.classList.add('stop');
 
       try {
-        const result = await callGeminiTextAndImages(chat, text, attachments, settings, controller.signal);
+        const result = await callGemini(chat, text, settings, controller.signal);
         placeholder.text = result.text || (result.images.length ? 'Готово, вот изображение:' : 'Пустой ответ.');
         placeholder.images = result.images;
 
@@ -785,7 +880,7 @@
         placeholder.text = `Ошибка: ${err.message || err}`;
       } finally {
         state.abortController = null;
-        sendBtn.textContent = '▲';
+        sendBtn.innerHTML = ICON_SEND;
         sendBtn.classList.remove('stop');
         saveChats();
         renderChat();
@@ -843,15 +938,23 @@
 
     $('btnSettings').onclick = () => {
       const s = loadSettings();
+      let selectedIcon = s.appIcon || 'minimal';
+      const iconCards = APP_ICONS.map(ic => `
+        <button type="button" class="icon-option ${ic.id === selectedIcon ? 'active' : ''}" data-icon="${ic.id}">
+          ${ic.svg}
+          <span>${ic.name}</span>
+        </button>
+      `).join('');
+
       openSheet(`
-        <h3>Настройки Gemma (Gemini API)</h3>
+        <h3>Настройки Gemma</h3>
         <div class="field">
-          <label>API Key</label>
+          <label>Gemini API Key</label>
           <input type="password" id="cfgKey" value="${s.apiKey.replace(/"/g, '&quot;')}" placeholder="AIza..." />
         </div>
         <div class="field">
-          <label>Системная инструкция</label>
-          <textarea id="cfgSys" rows="3">${s.systemPrompt}</textarea>
+          <label>Иконка приложения</label>
+          <div class="icon-picker" id="iconPicker">${iconCards}</div>
         </div>
         <div class="field">
           <label><input type="checkbox" id="cfgImg" ${s.generateImages ? 'checked' : ''} /> Генерировать изображения по запросу</label>
@@ -859,13 +962,24 @@
         </div>
         <button class="primary-btn" id="saveCfg">Сохранить</button>
       `);
+
+      document.querySelectorAll('.icon-option').forEach(btn => {
+        btn.onclick = () => {
+          selectedIcon = btn.dataset.icon;
+          document.querySelectorAll('.icon-option').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          applyAppIcon(selectedIcon);
+        };
+      });
+
       $('saveCfg').onclick = () => {
         saveSettings({
           apiKey: $('cfgKey').value.trim(),
-          systemPrompt: $('cfgSys').value.trim(),
           generateImages: $('cfgImg').checked,
-          autoSpeak: $('cfgSpeak').checked
+          autoSpeak: $('cfgSpeak').checked,
+          appIcon: selectedIcon
         });
+        applyAppIcon(selectedIcon);
         closeSheet();
       };
     };
@@ -899,6 +1013,7 @@
     $('btnCamera').onclick = () => $('cameraPicker').click();
     $('btnMic').onclick = toggleVoice;
     $('btnSend').onclick = sendMessage;
+    $('btnSend').innerHTML = ICON_SEND;
 
     async function handlePickedFiles(files) {
       for (const f of Array.from(files || [])) {
@@ -920,6 +1035,8 @@
       }
     });
 
+    const initialSettings = loadSettings();
+    applyAppIcon(initialSettings.appIcon);
     loadChats();
     renderChat();
   </script>
