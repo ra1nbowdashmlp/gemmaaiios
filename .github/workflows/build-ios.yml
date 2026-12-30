@@ -9,6 +9,7 @@ on:
 jobs:
   build:
     runs-on: macos-15
+    timeout-minutes: 35
 
     steps:
       - name: Checkout repo
@@ -19,21 +20,17 @@ jobs:
         with:
           node-version: '20'
 
-      - name: Prepare web assets folder
+      - name: Verify & stage web assets
         run: |
           set -euo pipefail
-          ls -la
+          test -f index.html || { echo "Missing index.html in repo root"; exit 1; }
           rm -rf www
           mkdir -p www
-          if [ ! -f index.html ]; then
-            echo "ERROR: index.html not found in repository root"
-            exit 1
-          fi
           cp index.html www/
           [ -f manifest.json ] && cp manifest.json www/ || true
-          [ -d icons ] && cp -r icons www/ || true
+          [ -d icons ] && cp -R icons www/ || true
 
-      - name: Install Capacitor (pinned versions)
+      - name: Install Capacitor CLI & iOS
         run: |
           set -euo pipefail
           cat > package.json << 'EOF'
@@ -50,7 +47,7 @@ jobs:
           EOF
           npm install --no-audit --no-fund
 
-      - name: Write capacitor.config.json
+      - name: Write Capacitor config
         run: |
           set -euo pipefail
           cat > capacitor.config.json << 'EOF'
@@ -68,35 +65,29 @@ jobs:
           }
           EOF
 
-      - name: Add iOS platform & sync
+      - name: Init iOS project & sync
         run: |
           set -euo pipefail
           rm -rf ios
           npx cap add ios
           npx cap sync ios
 
-      - name: Generate AppIcon.appiconset
+      - name: Generate AppIcon set
         run: |
           set -euo pipefail
-          APPICON_DIR="ios/App/App/Assets.xcassets/AppIcon.appiconset"
-          mkdir -p "$APPICON_DIR"
-
+          ICON_DIR="ios/App/App/Assets.xcassets/AppIcon.appiconset"
+          mkdir -p "$ICON_DIR"
           SRC=""
           for f in icons/icon-512.png icons/icon-192.png icons/icon-180.png; do
-            if [ -f "$f" ]; then
-              SRC="$f"
-              break
-            fi
+            if [ -f "$f" ]; then SRC="$f"; break; fi
           done
-
           if [ -n "$SRC" ]; then
-            sips -z 1024 1024 "$SRC" --out "$APPICON_DIR/Icon-App-1024x1024@1x.png" >/dev/null
-            sips -z 120 120 "$SRC" --out "$APPICON_DIR/Icon-App-60x60@2x.png" >/dev/null
-            sips -z 180 180 "$SRC" --out "$APPICON_DIR/Icon-App-60x60@3x.png" >/dev/null
-            sips -z 152 152 "$SRC" --out "$APPICON_DIR/Icon-App-76x76@2x.png" >/dev/null
-            sips -z 167 167 "$SRC" --out "$APPICON_DIR/Icon-App-83.5x83.5@2x.png" >/dev/null
-
-            cat > "$APPICON_DIR/Contents.json" << 'EOF'
+            sips -z 1024 1024 "$SRC" --out "$ICON_DIR/Icon-App-1024x1024@1x.png" >/dev/null
+            sips -z 120 120 "$SRC" --out "$ICON_DIR/Icon-App-60x60@2x.png" >/dev/null
+            sips -z 180 180 "$SRC" --out "$ICON_DIR/Icon-App-60x60@3x.png" >/dev/null
+            sips -z 152 152 "$SRC" --out "$ICON_DIR/Icon-App-76x76@2x.png" >/dev/null
+            sips -z 167 167 "$SRC" --out "$ICON_DIR/Icon-App-83.5x83.5@2x.png" >/dev/null
+            cat > "$ICON_DIR/Contents.json" << 'EOF'
           {
             "images": [
               { "size": "60x60", "idiom": "iphone", "filename": "Icon-App-60x60@2x.png", "scale": "2x" },
@@ -110,15 +101,15 @@ jobs:
           EOF
           fi
 
-      - name: Patch Podfile & Xcode deployment target (iOS 14.0)
+      - name: Configure Podfile for iOS 14.0
         run: |
           set -euo pipefail
           ruby -e '
-            podfile = "ios/App/Podfile"
-            content = File.read(podfile)
-            content.gsub!(/platform :ios, .*/, "platform :ios, '\''14.0'\''")
-            unless content.include?("post_install do |installer|")
-              content += <<~RUBY
+            path = "ios/App/Podfile"
+            pod = File.read(path)
+            pod.gsub!(/platform :ios, .*/, "platform :ios, '\''14.0'\''")
+            unless pod.include?("post_install do |installer|")
+              pod += <<~RUBY
 
                 post_install do |installer|
                   installer.pods_project.targets.each do |target|
@@ -130,16 +121,16 @@ jobs:
                 end
               RUBY
             end
-            File.write(podfile, content)
+            File.write(path, pod)
           '
 
-      - name: Install CocoaPods
+      - name: Install Pods
         run: |
           set -euo pipefail
           cd ios/App
           pod install --no-repo-update
 
-      - name: Build unsigned IPA (iphoneos)
+      - name: Archive unsigned Gemma.ipa
         run: |
           set -euo pipefail
           cd ios/App
@@ -159,10 +150,9 @@ jobs:
 
           mkdir -p "$PWD/build/ipa/Payload"
           cp -R "$PWD/build/App.xcarchive/Products/Applications/App.app" "$PWD/build/ipa/Payload/"
-          cd "$PWD/build/ipa"
-          zip -qry Gemma.ipa Payload
+          (cd "$PWD/build/ipa" && zip -qry Gemma.ipa Payload)
 
-      - name: Upload .ipa artifact
+      - name: Upload Gemma.ipa
         uses: actions/upload-artifact@v4
         with:
           name: Gemma-ipa
