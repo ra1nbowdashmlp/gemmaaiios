@@ -1,33 +1,25 @@
-name: Build GemmaAI IPA
+name: Build IPA
 
 on:
   workflow_dispatch:
   push:
     branches: [ main, master ]
 
-concurrency:
-  group: gemmaai-ipa-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
   build:
     runs-on: macos-15
-    timeout-minutes: 20
+    timeout-minutes: 15
 
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Prepare Capacitor iOS project
+      - name: Build Capacitor + IPA
         run: |
           set -euo pipefail
 
           SRC="."
           [ -f "gemmaaiios-main/index.html" ] && SRC="gemmaaiios-main"
-          if [ ! -f "$SRC/index.html" ]; then
-            echo "ERROR: index.html не найден в корне или в gemmaaiios-main/"
-            exit 1
-          fi
+          test -f "$SRC/index.html"
 
           rm -rf /tmp/gemma_build
           mkdir -p /tmp/gemma_build/www
@@ -41,43 +33,25 @@ jobs:
           npx cap init GemmaAI com.gemmaai.app --web-dir=www
           npx cap add ios
 
-      - name: Archive unsigned .app
-        run: |
-          set -euo pipefail
-          cd /tmp/gemma_build
-
           xcodebuild archive \
             -workspace ios/App/App.xcworkspace \
             -scheme App \
             -configuration Release \
             -sdk iphoneos \
-            -destination 'generic/platform=iOS' \
-            -derivedDataPath /tmp/gemma_build/DD \
             -archivePath /tmp/gemma_build/App.xcarchive \
-            COMPILER_INDEX_STORE_ENABLE=NO \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGN_IDENTITY="" \
-            AD_HOC_CODE_SIGNING_ALLOWED=YES
+            CODE_SIGN_IDENTITY=""
 
-      - name: Pack GemmaAI.ipa
-        run: |
-          set -euo pipefail
-          APP_PATH=$(find /tmp/gemma_build/App.xcarchive/Products/Applications -maxdepth 1 -name "*.app" | head -n 1 || true)
-          if [ -z "$APP_PATH" ]; then
-            echo "ERROR: .app не найден в архиве"
-            exit 1
-          fi
+          APP=$(find /tmp/gemma_build/App.xcarchive/Products/Applications -maxdepth 1 -name "*.app" | head -n 1)
+          test -n "$APP"
 
-          rm -rf /tmp/gemma_build/ipa
           mkdir -p /tmp/gemma_build/ipa/Payload
-          cp -R "$APP_PATH" /tmp/gemma_build/ipa/Payload/
+          cp -R "$APP" /tmp/gemma_build/ipa/Payload/
           (cd /tmp/gemma_build/ipa && zip -qry "$GITHUB_WORKSPACE/GemmaAI.ipa" Payload)
-          ls -lh "$GITHUB_WORKSPACE/GemmaAI.ipa"
 
-      - name: Upload GemmaAI.ipa
+      - name: Upload IPA
         uses: actions/upload-artifact@v4
         with:
           name: GemmaAI-ipa
           path: GemmaAI.ipa
-          if-no-files-found: error
