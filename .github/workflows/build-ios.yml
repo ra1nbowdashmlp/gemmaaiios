@@ -18,7 +18,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '20'
-          cache: 'npm'
 
       - name: Prepare web assets folder
         run: |
@@ -42,7 +41,7 @@ jobs:
             }
           }
           EOF
-          npm install
+          npm install --no-audit --no-fund
 
       - name: Write capacitor.config.json
         run: |
