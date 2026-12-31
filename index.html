@@ -1,0 +1,362 @@
+<!DOCTYPE html><html lang="ru"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>Gemma</title><style>
+:root{--bg:#0e1013;--card:#191c21;--line:#2a2f36;--text:#eef1f4;--dim:#8d949d;--acc:#6f7dff}
+@media(prefers-color-scheme:light){:root{--bg:#f7f8fa;--card:#fff;--line:#e2e5ea;--text:#15171a;--dim:#69707a;--acc:#3a66e0}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--text);font:16px/1.5 -apple-system,system-ui,sans-serif;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+button,input,textarea{font:inherit;color:inherit}
+button{border:0;background:none;cursor:pointer;padding:0}
+svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+header{display:flex;justify-content:space-between;align-items:center;padding:10px 16px}
+header b{font-size:18px}small{color:var(--dim);display:block;font-size:12px}
+header div:last-child{display:flex;gap:18px}
+#chat{flex:1;overflow:auto;padding:12px 16px}
+.hello{text-align:center;margin-top:22vh;font-size:24px;font-weight:600}
+.m{margin:0 0 18px;white-space:pre-wrap;word-wrap:break-word;animation:in .25s}
+.u{margin-left:auto;width:fit-content;max-width:85%;background:var(--card);border:1px solid var(--line);padding:10px 14px;border-radius:18px}
+.m img,.m video{max-width:100%;border-radius:12px;display:block}.m audio{max-width:100%}
+.wait{color:var(--dim);animation:p 1s infinite alternate}
+@keyframes in{from{opacity:0;transform:translateY(8px)}}@keyframes p{to{opacity:.3}}
+footer{margin:8px 12px;background:var(--card);border:1px solid var(--line);border-radius:24px;padding:8px 12px}
+textarea{width:100%;border:0;background:none;outline:0;resize:none}
+.bar{display:flex;gap:18px;align-items:center}.bar .end{margin-left:auto}
+.on{color:var(--acc)}#rec.on{color:#ff5b5b;animation:p .6s infinite alternate}
+#files{font-size:13px;color:var(--dim)}
+.screen{position:fixed;top:0;right:0;bottom:0;left:0;background:var(--bg);overflow:auto;padding:calc(env(safe-area-inset-top) + 24px) 20px 30px;z-index:2;visibility:hidden;opacity:0;transform:translateY(60px) scale(.97);transition:.35s cubic-bezier(.2,.9,.3,1.15)}
+.btn{display:block;width:100%;padding:13px;margin-top:10px;border-radius:14px;background:var(--card);border:1px solid var(--line);text-align:center}
+.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+input[type=password]{margin-top:10px;width:100%;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--card)}
+#icons{display:flex;gap:14px}#icons img{width:60px;height:60px;border-radius:14px;border:2px solid var(--line)}#icons img.sel{border-color:var(--acc)}
+a{color:var(--acc)}
+.screen.open{visibility:visible;opacity:1;transform:none}
+button{transition:transform .2s cubic-bezier(.3,2,.5,1)}button:active{transform:scale(.86)}
+header{animation:drop .5s}footer{animation:in .5s;transition:border-color .3s,box-shadow .3s}
+footer:focus-within{border-color:var(--acc);box-shadow:0 0 0 4px #6f7dff2e}
+.m{animation:pop .45s cubic-bezier(.2,.9,.3,1.3) both}.u{transform-origin:bottom right}
+.wait{animation:none}.wait i{display:inline-block;width:7px;height:7px;margin-left:5px;border-radius:50%;background:var(--acc);animation:hop 1s infinite}
+.wait i:nth-child(2){animation-delay:.15s}.wait i:nth-child(3){animation-delay:.3s}
+.hello{background:linear-gradient(90deg,var(--text),var(--acc),#c479ff,var(--text));background-size:300%;-webkit-background-clip:text;color:transparent;animation:pop .6s,shine 5s linear infinite}
+#files:not(:empty){animation:pop .3s}
+#send.fly svg{animation:fly .5s}#gear:active svg{transform:rotate(90deg)}svg{transition:transform .3s}
+#img.on svg{animation:wig .5s}
+.row{display:flex;gap:8px;animation:in .4s both}.row .btn{text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.row>.del{margin-top:10px;padding:0 8px}
+#icons img{transition:.3s}#icons img.sel{transform:scale(1.12)}
+@keyframes pop{from{opacity:0;transform:translateY(18px) scale(.85)}}
+@keyframes drop{from{opacity:0;transform:translateY(-20px)}}
+@keyframes hop{40%{transform:translateY(-8px)}}
+@keyframes shine{to{background-position:300%}}
+@keyframes fly{45%{transform:translateY(-22px);opacity:0}55%{transform:translateY(22px);opacity:0}}
+@keyframes wig{30%{transform:rotate(-15deg)}60%{transform:rotate(12deg)}}
+#styles,#langs{display:flex;gap:8px}#styles .btn,#langs .btn{flex:1;padding:11px 4px;font-size:14px}
+body.glass{--card:#ffffff17;--line:#ffffff33;--text:#f4f5ff;--dim:#c3c6e0;--bg:#171a33;background:linear-gradient(150deg,#27367a,#171a33 45%,#4a2364 80%,#14495a);background-size:220% 220%;animation:flow 14s ease infinite alternate}
+.glass footer,.glass .btn,.glass .u,.glass input[type=password],.glass header button,.glass .m:not(.u):not(.wait):not(:empty){-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%);background:var(--card);border:1px solid var(--line);box-shadow:inset 0 1px 1px #ffffff55,0 8px 24px #0004}
+.glass .m:not(.u):not(.wait){padding:10px 14px;border-radius:18px}.glass header button{border-radius:50%;padding:7px}.glass .pri{background:#6f7dffb0}
+@keyframes flow{to{background-position:100% 100%}}
+body.neu{--bg:#23272e;--card:#23272e;--line:transparent;--a:#191c21;--b:#2d323b}
+@media(prefers-color-scheme:light){body.neu{--bg:#e7ebf1;--card:#e7ebf1;--a:#c3c9d3;--b:#fff}}
+.neu footer,.neu .btn,.neu .u,.neu header button,.neu #icons img{box-shadow:5px 5px 12px var(--a),-5px -5px 12px var(--b)}
+.neu header button{border-radius:50%;padding:8px}.neu input[type=password]{box-shadow:inset 3px 3px 7px var(--a),inset -3px -3px 7px var(--b)}
+.neu .btn:active,.neu .btn.pick,.neu header button:active{box-shadow:inset 3px 3px 7px var(--a),inset -3px -3px 7px var(--b)}.neu .pri{background:var(--acc)}
+.btn.pick{color:var(--acc);border-color:var(--acc)}.glass .btn.pick{background:#6f7dff90;color:#fff}
+.oldnote{display:none;padding:12px;border:1px solid var(--acc);border-radius:12px;font-size:14px}.old .oldnote{display:block}
+.ios12 #google,.ios12 #cid,.ios12 #icons,.ios12 #icons+*,.ios12 #rec.none{display:none}
+.nogap header div:last-child>*+*,.nogap .bar>*+*,.nogap #styles>*+*,.nogap #langs>*+*,.nogap #icons>*+*,.nogap .row>*+*{margin-left:12px}
+</style></head><body>
+<header><div><b>Gemma</b><small>Gemini 3.5 Flash-Lite</small></div>
+<div><button id="hist" aria-label="История"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></button><button id="new" aria-label="Новый чат"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+<button id="gear" aria-label="Настройки"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></button></div></header>
+<main id="chat"></main>
+<footer><div id="files"></div><textarea id="text" rows="2" placeholder="Спросите Gemma"></textarea>
+<div class="bar">
+<button id="clip" aria-label="Прикрепить"><svg viewBox="0 0 24 24"><path d="M21 11l-9 9a5 5 0 01-7-7l9-9a3.5 3.5 0 015 5l-9 9a1.7 1.7 0 01-2.5-2.5L16 7"/></svg></button>
+<button id="img" aria-label="Создать фото"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.5"/><path d="M5 19l6-6 4 4 2-2 4 4"/></svg></button>
+<button id="rec" aria-label="Голосовое"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg></button>
+<button id="send" class="end on" aria-label="Отправить"><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+</div></footer>
+<input id="pick" type="file" multiple hidden accept="image/*,video/*,audio/*,.pdf,.txt,.md,.csv,.json">
+<section class="screen" id="login"><div class="hello">Gemma</div>
+<input type="password" id="cid" placeholder="Google iOS Client ID"><button class="btn pri" id="google">Войти через Google</button><button class="btn" id="guest">Продолжить без входа</button></section>
+<section class="screen" id="past"><button id="pclose" aria-label="Закрыть"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><h3>История чатов</h3><div id="list"></div></section>
+<section class="screen" id="set"><button id="close" aria-label="Закрыть"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+<p class="oldnote">У вас старая версия iOS. Получите API Key на ноутбуке или другом современном устройстве: откройте aistudio.google.com/apikey, создайте ключ, отправьте его себе и вставьте сюда.</p><h3>API Key</h3><input id="key" type="password" placeholder="Вставьте ключ">
+<p><small>Как получить ключ: откройте <a href="https://aistudio.google.com/apikey" target="_blank">aistudio.google.com/apikey</a>, войдите в Google, нажмите «Create API key», скопируйте и вставьте сюда.</small></p>
+<h3>Иконка приложения</h3><div id="icons"></div>
+<h3>Стиль</h3><div id="styles"><button class="btn" data-v="default">Дефолт</button><button class="btn" data-v="glass">Liquid Glass</button><button class="btn" data-v="neu">Неоморфизм</button></div>
+<h3>Язык</h3><div id="langs"><button class="btn" data-v="ru">Русский</button><button class="btn" data-v="en">English</button><button class="btn" data-v="es">Español</button></div>
+<h3>Аккаунт</h3><div id="who"></div><button class="btn" id="out">Выйти</button>
+<p style="text-align:center;margin-top:30px"><small>Версия 1.1 релиз<br>Developed by @rain_developer</small></p></section>
+<script>
+const GOOGLE_IOS_CLIENT_ID = "";
+const os = navigator.userAgent.match(/OS (\d+)_(\d+)/), ver = os ? +os[1] + os[2] / 10 : 99;
+const flags = [ver < 15 && "old", ver < 13 && "ios12", ver < 14.5 && "nogap"].filter(Boolean);
+const D = { "Вставьте Google iOS Client ID в поле выше": ["Paste your Google iOS Client ID into the field above", "Pega tu Google iOS Client ID en el campo de arriba"], "У вас старая версия iOS. Получите API Key на ноутбуке или другом современном устройстве: откройте aistudio.google.com/apikey, создайте ключ, отправьте его себе и вставьте сюда.": ["Your iOS is old. Get an API Key on a laptop or another modern device: open aistudio.google.com/apikey, create a key, send it to yourself and paste it here.", "Tu iOS es antiguo. Consigue la API Key en un portátil u otro dispositivo moderno: abre aistudio.google.com/apikey, crea la clave, envíatela y pégala aquí."], "Войти через Google": ["Sign in with Google", "Entrar con Google"], "Продолжить без входа": ["Continue without signing in", "Continuar sin iniciar sesión"], "Как получить ключ: откройте": ["How to get a key: open", "Cómo obtener la clave: abre"], ", войдите в Google, нажмите «Create API key», скопируйте и вставьте сюда.": [", sign in to Google, tap “Create API key”, copy it and paste it here.", ", inicia sesión en Google, pulsa «Create API key», copia la clave y pégala aquí."], "Иконка приложения": ["App icon", "Icono de la app"], "Аккаунт": ["Account", "Cuenta"], "Выйти": ["Sign out", "Cerrar sesión"], "Версия 1.1 релиз": ["Version 1.1 release", "Versión 1.1 release"], "История чатов": ["Chat history", "Historial de chats"], "Стиль": ["Style", "Estilo"], "Язык": ["Language", "Idioma"], "Дефолт": ["Default", "Clásico"], "Неоморфизм": ["Neumorphism", "Neumorfismo"], "Вставьте ключ": ["Paste your key", "Pega tu clave"], "Спросите Gemma": ["Ask Gemma", "Pregunta a Gemma"], "Опишите картинку": ["Describe an image", "Describe una imagen"], "Чем помочь?": ["How can I help?", "¿En qué te ayudo?"], "Пока пусто": ["Nothing here yet", "Aún no hay nada"], "Гость": ["Guest", "Invitado"], "Думаю": ["Thinking", "Pensando"], "Рисую": ["Drawing", "Dibujando"], "Голосовое": ["Voice message", "Mensaje de voz"], "файл": ["file", "archivo"], "Ошибка: ": ["Error: ", "Error: "], "Вложения: не больше 14 МБ за раз": ["Attachments: up to 14 MB at once", "Adjuntos: máximo 14 MB"], "Нет доступа к микрофону (нужна iOS 14.3+)": ["No microphone access (iOS 14.3+ required)", "Sin acceso al micrófono (requiere iOS 14.3+)"], "Не удалось сохранить чат": ["Could not save the chat", "No se pudo guardar el chat"], "Пустой ответ, переформулируйте запрос": ["Empty reply, try rephrasing", "Respuesta vacía, reformula la pregunta"], "Генерация фото платная: включите Billing для ключа в AI Studio.\n": ["Image generation is paid: enable Billing for your key in AI Studio.\n", "La generación de imágenes es de pago: activa Billing para tu clave en AI Studio.\n"], "Вход Google ещё не настроен: нужен iOS Client ID (см. README)": ["Google sign-in is not set up: an iOS Client ID is needed (see README)", "El acceso con Google no está configurado: falta el iOS Client ID (ver README)"], "Смена иконки работает только в установленном приложении": ["Changing the icon works only in the installed app", "El icono solo se cambia en la app instalada"], "Не удалось сменить иконку. Если приложение из TrollStore, попробуйте переключить его регистрацию на User.\n": ["Could not change the icon. If installed via TrollStore, try switching its registration to User.\n", "No se pudo cambiar el icono. Si usas TrollStore, prueba a cambiar el registro a User.\n"] };
+const t = (x) => {
+  var _a, _b;
+  const i = ["en", "es"].indexOf(localStorage.getItem("lang"));
+  return i < 0 ? x : (_b = (_a = D[x]) == null ? void 0 : _a[i]) != null ? _b : x;
+};
+const $ = (id) => document.getElementById(id), native = () => {
+  var _a, _b;
+  return (_b = (_a = window.Capacitor) == null ? void 0 : _a.Plugins) == null ? void 0 : _b.Native;
+};
+let chat, db, files = [], drawing = false, busy = false, recorder;
+const show = (id, v) => $(id).classList.toggle("open", !!v);
+const get = (k) => localStorage.getItem(k) || "";
+function el(cls, text) {
+  const d = document.createElement("div");
+  d.className = "m " + cls;
+  d.textContent = text || "";
+  $("chat").append(d);
+  $("chat").scrollTop = 1e9;
+  return d;
+}
+function media(box, mime, data, name) {
+  const t2 = mime.split("/")[0], tag = { image: "img", video: "video", audio: "audio" }[t2];
+  if (!tag) {
+    box.append("\n[" + name + "]");
+    return;
+  }
+  const m = document.createElement(tag);
+  m.src = "data:".concat(mime, ";base64,").concat(data);
+  m.controls = true;
+  m.playsInline = true;
+  box.append(m);
+}
+function reset() {
+  chat = { id: Date.now(), title: "", msgs: [] };
+  $("chat").innerHTML = '<div class="hello">' + t("Чем помочь?") + "</div>";
+}
+const idb = indexedDB.open("gemma", 1);
+idb.onupgradeneeded = () => idb.result.createObjectStore("chats", { keyPath: "id" });
+const ready = new Promise((ok, no) => {
+  idb.onsuccess = () => ok(db = idb.result);
+  idb.onerror = no;
+});
+if (!window.MediaRecorder) $("rec").classList.add("none");
+$("cid").value = get("cid");
+$("cid").oninput = (e) => localStorage.setItem("cid", e.target.value.trim());
+const store = (mode) => db.transaction("chats", mode).objectStore("chats");
+const save = (c) => ready.then(() => store("readwrite").put(c)).catch(() => alert(t("Не удалось сохранить чат")));
+function render(m) {
+  const u = m.role === "user", box = el(u ? "u" : "");
+  let n = 0;
+  m.parts.forEach((p) => {
+    var _a;
+    if (p.thought) return;
+    if (p.text) box.append(u ? p.text : p.text.replace(/\*\*/g, ""));
+    if (p.inlineData) media(box, p.inlineData.mimeType, p.inlineData.data, ((_a = m.names) == null ? void 0 : _a[n++]) || t("файл"));
+  });
+}
+function open_(c) {
+  chat = c;
+  $("chat").innerHTML = "";
+  c.msgs.forEach(render);
+  show("past", 0);
+}
+$("hist").onclick = () => ready.then(() => {
+  const q = store("readonly").getAll();
+  q.onsuccess = () => {
+    $("list").textContent = q.result.length ? "" : t("Пока пусто");
+    q.result.reverse().forEach((c, i) => {
+      const row = document.createElement("div");
+      row.className = "row";
+      row.style.animationDelay = Math.min(i, 10) * 0.05 + "s";
+      const b = document.createElement("button");
+      b.className = "btn";
+      b.textContent = c.title;
+      b.onclick = () => open_(chat.id === c.id ? chat : c);
+      const d = document.createElement("button");
+      d.className = "del";
+      d.ariaLabel = "Удалить";
+      d.innerHTML = $("pclose").innerHTML;
+      d.onclick = () => {
+        store("readwrite").delete(c.id);
+        row.remove();
+        if (chat.id === c.id) reset();
+      };
+      row.append(b, d);
+      $("list").append(row);
+    });
+    show("past", 1);
+  };
+});
+$("pclose").onclick = () => show("past", 0);
+function chips() {
+  $("files").textContent = files.map((f) => f.name + " ×").join("   ");
+}
+$("files").onclick = () => {
+  files.pop();
+  chips();
+};
+function add(blob, name) {
+  if (files.reduce((s, f) => s + f.size, blob.size) > 14e6) return alert(t("Вложения: не больше 14 МБ за раз"));
+  const r = new FileReader();
+  r.onload = () => {
+    let mime = (blob.type || "text/plain").split(";")[0];
+    if (mime === "application/json" || mime.startsWith("text/")) mime = "text/plain";
+    files.push({ name, mime, size: blob.size, data: r.result.split(",").pop() });
+    chips();
+  };
+  r.readAsDataURL(blob);
+}
+$("clip").onclick = () => $("pick").click();
+$("pick").onchange = (e) => {
+  [...e.target.files].forEach((f) => add(f, f.name));
+  e.target.value = "";
+};
+$("rec").onclick = async () => {
+  if (recorder) {
+    recorder.stop();
+    return;
+  }
+  try {
+    const s = await navigator.mediaDevices.getUserMedia({ audio: true }), parts = [];
+    recorder = new MediaRecorder(s);
+    recorder.ondataavailable = (e) => parts.push(e.data);
+    recorder.onstop = () => {
+      add(new Blob(parts, { type: recorder.mimeType || "audio/mp4" }), t("Голосовое"));
+      s.getTracks().forEach((t2) => t2.stop());
+      recorder = null;
+      $("rec").classList.remove("on");
+    };
+    recorder.start();
+    $("rec").classList.add("on");
+  } catch (e) {
+    alert(t("Нет доступа к микрофону (нужна iOS 14.3+)"));
+  }
+};
+$("img").onclick = () => {
+  drawing = !drawing;
+  $("img").classList.toggle("on", drawing);
+  $("text").placeholder = t(drawing ? "Опишите картинку" : "Спросите Gemma");
+};
+$("send").onclick = async () => {
+  var _a, _b, _c, _d, _e;
+  const text = $("text").value.trim();
+  if (busy || recorder || !text && !files.length) return;
+  if (!get("key")) {
+    show("set", 1);
+    return;
+  }
+  const c = chat, draw = drawing, parts = text ? [{ text }] : [];
+  files.forEach((f) => parts.push({ inlineData: { mimeType: f.mime, data: f.data } }));
+  const sent = { role: "user", parts, names: files.map((f) => f.name), draw };
+  if (!c.msgs.length) {
+    $("chat").innerHTML = "";
+    c.title = text || sent.names[0];
+  }
+  render(sent);
+  $("text").value = "";
+  files = [];
+  chips();
+  busy = true;
+  $("send").classList.add("fly");
+  setTimeout(() => $("send").classList.remove("fly"), 500);
+  const wait = el("wait", t(draw ? "Рисую" : "Думаю"));
+  wait.insertAdjacentHTML("beforeend", "<i></i><i></i><i></i>");
+  try {
+    const model = draw ? "gemini-nano-banana-2.1" : "gemini-3.5-flash-lite";
+    let ctx = [...draw ? [] : c.msgs.filter((m) => !m.draw), sent].map(({ role, parts: parts2 }) => ({ role, parts: parts2 }));
+    while (ctx.length > 2 && JSON.stringify(ctx).length > 18e6) ctx.splice(0, 2);
+    const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/".concat(model, ":generateContent"), {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": get("key") },
+      body: JSON.stringify({ contents: ctx })
+    });
+    const j = await r.json();
+    if (!r.ok) throw Error(draw && (r.status === 429 || r.status === 403) ? t("Генерация фото платная: включите Billing для ключа в AI Studio.\n") + ((_a = j.error) == null ? void 0 : _a.message) : ((_b = j.error) == null ? void 0 : _b.message) || r.status);
+    const out = (_e = (_d = (_c = j.candidates) == null ? void 0 : _c[0]) == null ? void 0 : _d.content) == null ? void 0 : _e.parts;
+    if (!out) throw Error(t("Пустой ответ, переформулируйте запрос"));
+    const reply = { role: "model", parts: out, draw };
+    c.msgs.push(sent, reply);
+    save(c);
+    if (chat === c) render(reply);
+  } catch (e) {
+    if (chat === c) el("", t("Ошибка: ") + e.message);
+  }
+  wait.remove();
+  busy = false;
+  $("chat").scrollTop = 1e9;
+};
+function account() {
+  const u = get("user");
+  show("login", !u);
+  $("who").textContent = t(u);
+}
+function enter(name) {
+  localStorage.setItem("user", name);
+  account();
+}
+$("guest").onclick = () => enter("Гость");
+$("google").onclick = async () => {
+  if (!native() || !(get("cid") || GOOGLE_IOS_CLIENT_ID)) return alert(t("Вставьте Google iOS Client ID в поле выше"));
+  try {
+    const r = await native().signIn({ clientId: get("cid") || GOOGLE_IOS_CLIENT_ID });
+    const p = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(r.idToken.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0))));
+    enter(p.email || p.name);
+  } catch (e) {
+    alert(e.message);
+  }
+};
+["default", "dark", "light", "violet", "sunset"].forEach((n) => {
+  const i = new Image();
+  i.src = "icons/ic_".concat(n, "@3x.png");
+  i.alt = n;
+  if ((get("icon") || "default") === n) i.className = "sel";
+  i.onclick = async () => {
+    if (!native()) return alert(t("Смена иконки работает только в установленном приложении"));
+    try {
+      await native().setIcon({ name: n === "default" ? "" : n });
+      localStorage.setItem("icon", n);
+      [...$("icons").children].forEach((x) => x.className = x === i ? "sel" : "");
+    } catch (e) {
+      alert(t("Не удалось сменить иконку. Если приложение из TrollStore, попробуйте переключить его регистрацию на User.\n") + e.message);
+    }
+  };
+  $("icons").append(i);
+});
+$("gear").onclick = () => {
+  $("key").value = get("key");
+  show("set", 1);
+};
+$("key").oninput = (e) => localStorage.setItem("key", e.target.value.trim());
+$("close").onclick = () => show("set", 0);
+$("new").onclick = reset;
+$("out").onclick = () => {
+  localStorage.removeItem("user");
+  show("set", 0);
+  account();
+};
+const texts = [];
+document.querySelectorAll(".screen").forEach((x) => {
+  const w = document.createTreeWalker(x, 4);
+  let n;
+  while (n = w.nextNode()) {
+    const k = n.data.trim();
+    if (D[k]) texts.push([n, k, n.data]);
+  }
+});
+function apply() {
+  const st = get("style") || "default", lang = get("lang") || "ru";
+  document.body.className = [st, ...flags].join(" ");
+  document.documentElement.lang = lang;
+  texts.forEach(([n, k, o]) => n.data = o.replace(k, t(k)));
+  $("key").placeholder = t("Вставьте ключ");
+  $("text").placeholder = t(drawing ? "Опишите картинку" : "Спросите Gemma");
+  if (!chat.msgs.length && !busy) reset();
+  $("who").textContent = t(get("user"));
+  [["styles", st], ["langs", lang]].forEach(([id, v]) => [...$(id).children].forEach((b) => b.classList.toggle("pick", b.dataset.v === v)));
+}
+[["styles", "style"], ["langs", "lang"]].forEach(([id, k]) => $(id).onclick = (e) => {
+  const v = e.target.dataset.v;
+  if (v) {
+    localStorage.setItem(k, v);
+    apply();
+  }
+});
+reset();
+apply();
+account();
+</script></body></html>
