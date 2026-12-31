@@ -1,57 +1,79 @@
-name: Build IPA
+name: Build iOS App
 
+# Запускается вручную (кнопка "Run workflow" во вкладке Actions)
+# и автоматически при пуше в main.
 on:
   workflow_dispatch:
   push:
-    branches: [ main, master ]
+    branches: [ main ]
 
 jobs:
   build:
     runs-on: macos-15
-    timeout-minutes: 15
 
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repo
+        uses: actions/checkout@v4
 
-      - name: Build Capacitor + IPA
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Web files and Capacitor
         run: |
-          set -euo pipefail
-
-          SRC="."
-          [ -f "gemmaaiios-main/index.html" ] && SRC="gemmaaiios-main"
-          test -f "$SRC/index.html"
-
-          rm -rf /tmp/gemma_build
-          mkdir -p /tmp/gemma_build/www
-          cp "$SRC/index.html" /tmp/gemma_build/www/
-          [ -f "$SRC/manifest.json" ] && cp "$SRC/manifest.json" /tmp/gemma_build/www/
-          [ -d "$SRC/icons" ] && cp -R "$SRC/icons" /tmp/gemma_build/www/
-
-          cd /tmp/gemma_build
-          npm init -y >/dev/null 2>&1
-          npm install --no-audit --no-fund @capacitor/core@6 @capacitor/cli@6 @capacitor/ios@6
-          npx cap init GemmaAI com.gemmaai.app --web-dir=www
+          mkdir -p www
+          cp index.html www/
+          cp -r icons www/
+          npm init -y
+          npm install @capacitor/core@6.1.2 @capacitor/cli@6.1.2 @capacitor/ios@6.1.2
+          echo '{"appId":"com.yourname.gemma","appName":"Gemma","webDir":"www"}' > capacitor.config.json
+          rm -rf ios
           npx cap add ios
 
-          xcodebuild archive \
-            -workspace ios/App/App.xcworkspace \
-            -scheme App \
-            -configuration Release \
-            -sdk iphoneos \
-            -archivePath /tmp/gemma_build/App.xcarchive \
-            CODE_SIGNING_ALLOWED=NO \
-            CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGN_IDENTITY=""
+      - name: Pods (iOS 14)
+        run: |
+          cd ios/App
+          sed -i '' "s/platform :ios, '.*'/platform :ios, '14.0'/" Podfile
+          pod install --repo-update
 
-          APP=$(find /tmp/gemma_build/App.xcarchive/Products/Applications -maxdepth 1 -name "*.app" | head -n 1)
-          test -n "$APP"
+      - name: Native code, permissions, main icon
+        run: |
+          cat native.swift >> ios/App/App/AppDelegate.swift
+          sed -i '' 's/customClass="CAPBridgeViewController" customModule="Capacitor"/customClass="MainVC" customModule="App" customModuleProvider="target"/' ios/App/App/Base.lproj/Main.storyboard
+          grep -q MainVC ios/App/App/Base.lproj/Main.storyboard
+          cp icons/ic_dark.png "ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png"
+          for k in NSMicrophoneUsageDescription NSCameraUsageDescription NSPhotoLibraryUsageDescription; do
+            /usr/libexec/PlistBuddy -c "Add :$k string 'Нужно для отправки вложений в чат'" ios/App/App/Info.plist
+          done
 
-          mkdir -p /tmp/gemma_build/ipa/Payload
-          cp -R "$APP" /tmp/gemma_build/ipa/Payload/
-          (cd /tmp/gemma_build/ipa && zip -qry "$GITHUB_WORKSPACE/GemmaAI.ipa" Payload)
+      - name: Build unsigned app for real device (iphoneos)
+        run: |
+          cd ios/App
+          xcodebuild -workspace App.xcworkspace -scheme App -configuration Release -sdk iphoneos -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" IPHONEOS_DEPLOYMENT_TARGET=14.0
 
-      - name: Upload IPA
+      - name: Alternate icons
+        run: |
+          APP=ios/App/build/Build/Products/Release-iphoneos/App.app
+          pb() { /usr/libexec/PlistBuddy -c "$1" "$APP/Info.plist"; }
+          pb "Add :CFBundleIcons dict" || true
+          pb "Add :CFBundleIcons:CFBundleAlternateIcons dict"
+          for n in light violet sunset; do
+            cp "icons/ic_$n@2x.png" "icons/ic_$n@3x.png" "$APP/"
+            pb "Add :CFBundleIcons:CFBundleAlternateIcons:$n dict"
+            pb "Add :CFBundleIcons:CFBundleAlternateIcons:$n:CFBundleIconFiles array"
+            pb "Add :CFBundleIcons:CFBundleAlternateIcons:$n:CFBundleIconFiles:0 string ic_$n"
+          done
+
+      - name: Package as .ipa (Payload structure)
+        run: |
+          cd ios/App/build/Build/Products/Release-iphoneos
+          mkdir -p Payload
+          cp -r App.app Payload/
+          zip -r Gemma.ipa Payload
+
+      - name: Upload .ipa artifact
         uses: actions/upload-artifact@v4
         with:
-          name: GemmaAI-ipa
-          path: GemmaAI.ipa
+          name: Gemma-ipa
+          path: ios/App/build/Build/Products/Release-iphoneos/Gemma.ipa
