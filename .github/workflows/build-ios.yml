@@ -1,79 +1,42 @@
-name: Build iOS App
-
-# Запускается вручную (кнопка "Run workflow" во вкладке Actions)
-# и автоматически при пуше в main.
+name: Build Gemma iOS 12
 on:
   workflow_dispatch:
   push:
     branches: [ main ]
-
 jobs:
   build:
     runs-on: macos-15
-
     steps:
-      - name: Checkout repo
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-
-      - name: Web files and Capacitor
+      - uses: actions/checkout@v4
+      - name: Build IPA
         run: |
-          mkdir -p www
-          cp index.html www/
-          cp -r icons www/
-          npm init -y
-          npm install @capacitor/core@6.1.2 @capacitor/cli@6.1.2 @capacitor/ios@6.1.2
-          echo '{"appId":"com.yourname.gemma","appName":"Gemma","webDir":"www"}' > capacitor.config.json
-          rm -rf ios
-          npx cap add ios
-
-      - name: Pods (iOS 14)
-        run: |
-          cd ios/App
-          sed -i '' "s/platform :ios, '.*'/platform :ios, '14.0'/" Podfile
-          pod install --repo-update
-
-      - name: Native code, permissions, main icon
-        run: |
-          cat native.swift >> ios/App/App/AppDelegate.swift
-          sed -i '' 's/customClass="CAPBridgeViewController" customModule="Capacitor"/customClass="MainVC" customModule="App" customModuleProvider="target"/' ios/App/App/Base.lproj/Main.storyboard
-          grep -q MainVC ios/App/App/Base.lproj/Main.storyboard
-          cp icons/ic_dark.png "ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png"
-          for k in NSMicrophoneUsageDescription NSCameraUsageDescription NSPhotoLibraryUsageDescription; do
-            /usr/libexec/PlistBuddy -c "Add :$k string 'Нужно для отправки вложений в чат'" ios/App/App/Info.plist
+          A=Payload/Gemma.app
+          mkdir -p $A/icons
+          xcrun -sdk iphoneos clang -target arm64-apple-ios12.0 -fobjc-arc -framework UIKit -framework WebKit legacy/main.m -o $A/Gemma
+          xcrun ibtool --compile $A/Launch.storyboardc legacy/Launch.storyboard
+          cp index.html $A/
+          cp icons/ic_* $A/icons/
+          cp icons/ic_dark@2x.png icons/ic_dark@3x.png $A/
+          P=$A/Info.plist
+          pb() { /usr/libexec/PlistBuddy -c "$1" $P; }
+          pb "Add :CFBundleExecutable string Gemma"
+          pb "Add :CFBundleIdentifier string com.yourname.gemma.legacy"
+          pb "Add :CFBundleName string Gemma"
+          pb "Add :CFBundlePackageType string APPL"
+          pb "Add :CFBundleShortVersionString string 1.1"
+          pb "Add :CFBundleVersion string 1"
+          pb "Add :MinimumOSVersion string 12.0"
+          pb "Add :LSRequiresIPhoneOS bool true"
+          pb "Add :UILaunchStoryboardName string Launch"
+          pb "Add :UIDeviceFamily array"
+          pb "Add :UIDeviceFamily:0 integer 1"
+          pb "Add :CFBundleIconFiles array"
+          pb "Add :CFBundleIconFiles:0 string ic_dark"
+          for k in NSCameraUsageDescription NSMicrophoneUsageDescription NSPhotoLibraryUsageDescription; do
+            pb "Add :$k string 'Attachments'"
           done
-
-      - name: Build unsigned app for real device (iphoneos)
-        run: |
-          cd ios/App
-          xcodebuild -workspace App.xcworkspace -scheme App -configuration Release -sdk iphoneos -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" IPHONEOS_DEPLOYMENT_TARGET=14.0
-
-      - name: Alternate icons
-        run: |
-          APP=ios/App/build/Build/Products/Release-iphoneos/App.app
-          pb() { /usr/libexec/PlistBuddy -c "$1" "$APP/Info.plist"; }
-          pb "Add :CFBundleIcons dict" || true
-          pb "Add :CFBundleIcons:CFBundleAlternateIcons dict"
-          for n in light violet sunset; do
-            cp "icons/ic_$n@2x.png" "icons/ic_$n@3x.png" "$APP/"
-            pb "Add :CFBundleIcons:CFBundleAlternateIcons:$n dict"
-            pb "Add :CFBundleIcons:CFBundleAlternateIcons:$n:CFBundleIconFiles array"
-            pb "Add :CFBundleIcons:CFBundleAlternateIcons:$n:CFBundleIconFiles:0 string ic_$n"
-          done
-
-      - name: Package as .ipa (Payload structure)
-        run: |
-          cd ios/App/build/Build/Products/Release-iphoneos
-          mkdir -p Payload
-          cp -r App.app Payload/
-          zip -r Gemma.ipa Payload
-
-      - name: Upload .ipa artifact
-        uses: actions/upload-artifact@v4
+          zip -qr Gemma-iOS12.ipa Payload
+      - uses: actions/upload-artifact@v4
         with:
-          name: Gemma-ipa
-          path: ios/App/build/Build/Products/Release-iphoneos/Gemma.ipa
+          name: Gemma-iOS12-ipa
+          path: Gemma-iOS12.ipa
