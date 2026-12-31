@@ -10,31 +10,44 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build IPA
         run: |
+          set -ex
           A=Payload/Gemma.app
           mkdir -p $A/icons
           xcrun -sdk iphoneos clang -target arm64-apple-ios12.0 -fobjc-arc -framework UIKit -framework WebKit legacy/main.m -o $A/Gemma
-          xcrun ibtool --compile $A/Launch.storyboardc legacy/Launch.storyboard
           cp index.html $A/
           cp icons/ic_* $A/icons/
           cp icons/ic_dark@2x.png icons/ic_dark@3x.png $A/
-          P=$A/Info.plist
-          pb() { /usr/libexec/PlistBuddy -c "$1" $P; }
-          pb "Add :CFBundleExecutable string Gemma"
-          pb "Add :CFBundleIdentifier string com.yourname.gemma.legacy"
-          pb "Add :CFBundleName string Gemma"
-          pb "Add :CFBundlePackageType string APPL"
-          pb "Add :CFBundleShortVersionString string 1.1"
-          pb "Add :CFBundleVersion string 1"
-          pb "Add :MinimumOSVersion string 12.0"
-          pb "Add :LSRequiresIPhoneOS bool true"
-          pb "Add :UILaunchStoryboardName string Launch"
-          pb "Add :UIDeviceFamily array"
-          pb "Add :UIDeviceFamily:0 integer 1"
-          pb "Add :CFBundleIconFiles array"
-          pb "Add :CFBundleIconFiles:0 string ic_dark"
-          for k in NSCameraUsageDescription NSMicrophoneUsageDescription NSPhotoLibraryUsageDescription; do
-            pb "Add :$k string 'Attachments'"
+
+          sips -z 500 500 icons/ic_dark.png --out logo.png
+          IMAGES=""
+          for S in 320x568x2 375x667x2 414x736x3 375x812x3 414x896x2 414x896x3; do
+            IFS=x read W H K <<< "$S"
+            N=launch-${W}x${H}@${K}x
+            sips -p $((H*K)) $((W*K)) --padColor 0E1013 logo.png --out $A/$N.png
+            IMAGES="$IMAGES<dict><key>UILaunchImageName</key><string>launch-${W}x${H}</string><key>UILaunchImageSize</key><string>{$W, $H}</string><key>UILaunchImageMinimumOSVersion</key><string>12.0</string><key>UILaunchImageOrientation</key><string>Portrait</string></dict>"
           done
+
+          cat > $A/Info.plist << EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <plist version="1.0"><dict>
+          <key>CFBundleExecutable</key><string>Gemma</string>
+          <key>CFBundleIdentifier</key><string>com.yourname.gemma.legacy</string>
+          <key>CFBundleName</key><string>Gemma</string>
+          <key>CFBundlePackageType</key><string>APPL</string>
+          <key>CFBundleShortVersionString</key><string>1.1</string>
+          <key>CFBundleVersion</key><string>1</string>
+          <key>MinimumOSVersion</key><string>12.0</string>
+          <key>LSRequiresIPhoneOS</key><true/>
+          <key>UIDeviceFamily</key><array><integer>1</integer></array>
+          <key>UISupportedInterfaceOrientations</key><array><string>UIInterfaceOrientationPortrait</string></array>
+          <key>CFBundleIconFiles</key><array><string>ic_dark</string></array>
+          <key>NSCameraUsageDescription</key><string>Attachments</string>
+          <key>NSMicrophoneUsageDescription</key><string>Attachments</string>
+          <key>NSPhotoLibraryUsageDescription</key><string>Attachments</string>
+          <key>UILaunchImages</key><array>$IMAGES</array>
+          </dict></plist>
+          EOF
+          plutil -lint $A/Info.plist
           zip -qr Gemma-iOS12.ipa Payload
       - uses: actions/upload-artifact@v4
         with:
